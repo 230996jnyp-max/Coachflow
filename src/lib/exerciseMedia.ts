@@ -20,6 +20,13 @@ export interface MediaEntry {
   s: string[];
 }
 
+/**
+ * The dataset's photos are switched OFF. Its maintainer says the pictures were scraped from the internet and that he does not know
+ * whether they are royalty free (github.com/yuhonas/free-exercise-db issue 2), so showing them to customers is a copyright risk.
+ * They come back only if they are replaced by media CoachFlow has the right to use. The muscle diagram is shown instead.
+ */
+export const SHOW_DATASET_PHOTOS = false;
+
 const CDN = "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises";
 export const mediaImage = (e: MediaEntry, frame: number) => `${CDN}/${e.d}/${frame}.jpg`;
 

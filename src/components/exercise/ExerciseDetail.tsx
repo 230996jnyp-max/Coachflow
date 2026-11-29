@@ -11,7 +11,7 @@ import { axisProps, C, ChartBox, tooltipStyle } from "@/components/progress/char
 import { MEASURE_LABELS } from "@/data/exercises";
 import { hideSharedExercise } from "@/lib/store";
 import { useViewer } from "@/lib/hooks";
-import { mediaImage, useExerciseMedia, type MediaEntry } from "@/lib/exerciseMedia";
+import { mediaImage, SHOW_DATASET_PHOTOS, useExerciseMedia, type MediaEntry } from "@/lib/exerciseMedia";
 import { disciplineOf, sportLabel, STRENGTH } from "@/lib/sports";
 import { doneWorkouts, exerciseHistory, formatSet, type ExercisePoint } from "@/lib/stats";
 import { formatValue, isChartable, trackingPoints } from "@/lib/tracking";
@@ -317,7 +317,7 @@ function Detail({ exercise, onClose, clientId }: { exercise: Exercise; onClose: 
             )}
             {entry && (
               <p className="border-t border-line pt-3 text-[11px] text-muted">
-                Exercise photos and instructions from the open-source <span className="font-semibold">free-exercise-db</span> (public domain).
+                Instructions from the open-source <span className="font-semibold">free-exercise-db</span>.
               </p>
             )}
           </div>
@@ -331,7 +331,7 @@ function Detail({ exercise, onClose, clientId }: { exercise: Exercise; onClose: 
 function Media({ exercise, entry, loading }: { exercise: Exercise; entry: MediaEntry | null; loading: boolean }) {
   const [frame, setFrame] = useState(0);
   const [broken, setBroken] = useState(false);
-  const frames = entry && !broken ? entry.n : 0;
+  const frames = SHOW_DATASET_PHOTOS && entry && !broken ? entry.n : 0;
 
   useEffect(() => {
     if (frames < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -339,12 +339,12 @@ function Media({ exercise, entry, loading }: { exercise: Exercise; entry: MediaE
     return () => clearInterval(t);
   }, [frames]);
 
-  if (loading) return <div className="aspect-[4/3] animate-pulse rounded-2xl bg-field" aria-label="Loading photo" />;
-  if (!entry || broken) {
+  if (loading && SHOW_DATASET_PHOTOS) return <div className="aspect-[4/3] animate-pulse rounded-2xl bg-field" aria-label="Loading photo" />;
+  if (!SHOW_DATASET_PHOTOS || !entry || broken) {
     return (
       <div className="rounded-2xl border border-line bg-field/50 p-4">
         <MuscleMap primary={exercise.primary} secondary={exercise.secondary} joints={exercise.joints} tissues={exercise.tissues} />
-        <p className="mt-2 text-center text-[11px] text-muted">No photo for this exercise — showing the {exercise.joints?.length || exercise.tissues?.length ? "muscles and joints" : "muscles"} it trains.</p>
+        <p className="mt-2 text-center text-[11px] text-muted">No video for this exercise yet — showing the {exercise.joints?.length || exercise.tissues?.length ? "muscles and joints" : "muscles"} it trains.</p>
       </div>
     );
   }
