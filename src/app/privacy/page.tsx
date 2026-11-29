@@ -33,7 +33,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Your coach, if you join one, after they accept you. A coach does not see anything of yours before that, except your name, goal and experience level on the request.</li>
           <li>Service providers who help us run CoachFlow: our hosting and database provider, our email provider, Google Maps (place search) and AI providers.</li>
-          <li>AI: when you use an AI feature, the text or photo you submit (for example workout notes or a meal photo) is sent to an AI provider to produce the result. We don&apos;t send your name. Under-18s cannot use AI features.</li>
+          <li>AI: when you use an AI feature, the text or photo you submit (for example workout notes, a meal photo, or what you say or type to the AI voice assistant) is sent to an AI provider, such as Anthropic, to produce the result. We don&apos;t send your name. Under-18s cannot use AI features.</li>
           <li>We do not sell your information.</li>
         </ul>
       </section>
