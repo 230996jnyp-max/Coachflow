@@ -302,6 +302,10 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<boolean> {
   const { handleConsultEvent } = await import("./consult");
   const consultResult = await handleConsultEvent(event);
   if (consultResult !== null) return consultResult;
+  // A solo person's AI plan (AI trainer / AI assistant) is handled in aiPlan.ts.
+  const { handleAiPlanEvent } = await import("./aiPlan");
+  const aiPlanResult = await handleAiPlanEvent(event);
+  if (aiPlanResult !== null) return aiPlanResult;
   const d = await db();
   switch (event.type) {
     case "checkout.session.completed": {

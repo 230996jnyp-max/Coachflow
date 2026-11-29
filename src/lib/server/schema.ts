@@ -864,6 +864,30 @@ export const gymBilling = pgTable(
 export type GymBillingRow = typeof gymBilling.$inferSelect;
 
 /**
+ * The paid AI plans of people training on their own (lib/aiPlan.ts): the AI trainer, the AI assistant, or both. One row per person, made
+ * the first time it is needed. plan: TRAINER | ASSISTANT | BOTH (null = none bought). status: NONE | ACTIVE | PAST_DUE | CANCELED, kept
+ * from Stripe. There is no free trial. grandfathered_at is set once for someone who already had the AI trainer when the plans were
+ * switched on (they get the AI trainer free for a set time); checked_at records that this was looked at, so nobody qualifies later.
+ */
+export const aiPlans = pgTable(
+  "ai_plans",
+  {
+    userId: text("user_id").primaryKey(),
+    plan: text("plan"),
+    status: text("status").notNull().default("NONE"),
+    stripeCustomerId: text("stripe_customer_id"),
+    stripeSubscriptionId: text("stripe_subscription_id"),
+    periodEnd: timestamp("period_end", { withTimezone: true }),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    grandfatheredAt: timestamp("grandfathered_at", { withTimezone: true }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("ai_plans_customer_idx").on(t.stripeCustomerId)],
+);
+export type AiPlanRow = typeof aiPlans.$inferSelect;
+
+/**
  * Class events, for the occupancy analytics: someone joined the waitlist of a full class, or a client left a class they had a place in.
  * Only counts are kept (no client is recorded), because the history is otherwise lost: waitlists are cleared when a class finishes.
  * kind: WAITLIST | CANCEL | LATE_CANCEL (left inside the coach's notice window).
@@ -1752,6 +1776,19 @@ export const DDL = [
     updated_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS gym_billing_customer_idx ON gym_billing (stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`,
+  `CREATE TABLE IF NOT EXISTS ai_plans (
+    user_id text PRIMARY KEY,
+    plan text,
+    status text NOT NULL DEFAULT 'NONE',
+    stripe_customer_id text,
+    stripe_subscription_id text,
+    period_end timestamptz,
+    cancel_at_period_end boolean NOT NULL DEFAULT false,
+    grandfathered_at timestamptz,
+    checked_at timestamptz,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS ai_plans_customer_idx ON ai_plans (stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`,
   `CREATE TABLE IF NOT EXISTS attendance (
     id text PRIMARY KEY,
     kind text NOT NULL,
