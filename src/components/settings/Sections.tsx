@@ -442,6 +442,12 @@ export function HelpSection() {
       <Block title="Install the app" hint="Add CoachFlow to your home screen so it opens full-screen, like a normal app.">
         <InstallButton />
       </Block>
+      <Block title="Open-source credits" hint="Work by other people that CoachFlow shows, with thanks.">
+        <p className="text-sm text-muted">
+          Exercise videos: from the open <a className="font-semibold text-accent" href="https://wger.de" target="_blank" rel="noopener noreferrer">wger</a> project, made by Goulart, licensed{" "}
+          <a className="font-semibold text-accent" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. CoachFlow shortened and compressed them. The credit is also shown under each video.
+        </p>
+      </Block>
       <Block title="Help">
         <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent">
           <LifeBuoy size={16} /> Email support: {SUPPORT_EMAIL}

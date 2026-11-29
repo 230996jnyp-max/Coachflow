@@ -34,6 +34,7 @@ import {
   workoutComments,
   type UserRow,
 } from "./schema";
+import { exerciseClips } from "./schemaClips";
 import { autopilotEvents, autopilotRules, programEnrolments, programSuggestions, programs, smartReplySettings } from "./schemaFlow";
 
 /*
@@ -94,6 +95,7 @@ export async function purgeExtras(row: UserRow): Promise<void> {
   if (cids.length) await d.delete(consults).where(inArray(consults.id, cids));
   await d.delete(consultBlocks).where(eq(consultBlocks.userId, id));
   await d.delete(coachPublic).where(eq(coachPublic.coachId, id));
+  await d.delete(exerciseClips).where(eq(exerciseClips.ownerId, id));
 
   await d.delete(referrals).where(or(eq(referrals.referrerId, id), eq(referrals.refereeId, id)));
   await d.delete(coachBilling).where(eq(coachBilling.coachId, id));

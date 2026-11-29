@@ -1,0 +1,75 @@
+Exercise clips from wger (https://wger.de)
+Author: Goulart
+Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+Changes: resized, compressed, no sound, first seconds only (CoachFlow)
+
+ex_hip_adduction_machine.mp4  Seated Hip Adduction  https://wger.de/en/exercise/12/view/  original: https://wger.de/media/exercise-video/12/a79a9c84-d84f-4152-a8f1-8c524343f0c3.mp4
+ex_lunge_barbell.mp4  Barbell Lunges Standing  https://wger.de/en/exercise/46/view/  original: https://wger.de/media/exercise-video/46/c029b425-3331-480e-9c40-a68a7fc39c15.mp4
+ex_bench_press_barbell.mp4  Bench Press  https://wger.de/en/exercise/73/view/  original: https://wger.de/media/exercise-video/73/cfb72002-898f-443a-a124-a0bce8a2e6ad.MP4
+ex_bench_press_dumbbell.mp4  Benchpress Dumbbells  https://wger.de/en/exercise/75/view/  original: https://wger.de/media/exercise-video/75/80b9ff28-2c65-4c3d-8dfd-ed573ed60d2c.MP4
+ex_single_arm_dumbbell_row.mp4  Bent Over Dumbbell Rows (Single Arm)  https://wger.de/en/exercise/81/view/  original: https://wger.de/media/exercise-video/81/e77555c7-8165-44c9-904d-2007471d8232.mp4
+ex_rear_delt_fly_dumbbell.mp4  Bent-over Lateral Raises  https://wger.de/en/exercise/82/view/  original: https://wger.de/media/exercise-video/82/47041d26-85e6-427c-93c0-2c8991aa32c1.mp4
+ex_bent_over_row_barbell.mp4  Bent Over Rowing  https://wger.de/en/exercise/83/view/  original: https://wger.de/media/exercise-video/83/3719fa1a-33f3-44f8-a521-44f26731f7cf.mp4
+ex_bicep_curl_barbell.mp4  Biceps Curls With Barbell  https://wger.de/en/exercise/91/view/  original: https://wger.de/media/exercise-video/91/1dc0dbef-ae06-4938-991a-65c24cde5c38.mp4
+ex_bicep_curl_dumbbell.mp4  Biceps Curls With Dumbbell  https://wger.de/en/exercise/92/view/  original: https://wger.de/media/exercise-video/92/4b2bd6aa-6104-48c1-a7db-4a333dc2aff0.mp4
+ex_bicep_curl_cable.mp4  Biceps Curl With Cable  https://wger.de/en/exercise/95/view/  original: https://wger.de/media/exercise-video/95/8294680f-3e56-4947-af14-9d66645dd8e2.MP4
+ex_dumbbell_pullover.mp4  Cross-Bench Dumbbell Pullovers  https://wger.de/en/exercise/161/view/  original: https://wger.de/media/exercise-video/161/3d9b72f6-22da-49f1-93eb-3d09ba7070e4.mp4
+ex_deadlift_barbell.mp4  Deadlifts  https://wger.de/en/exercise/184/view/  original: https://wger.de/media/exercise-video/184/264851ae-0fa3-4ff8-9f55-4208c7fe1f2d.mp4
+ex_chest_dip.mp4  Dips  https://wger.de/en/exercise/194/view/  original: https://wger.de/media/exercise-video/194/d039ec90-474d-47a9-a3ad-bf0b00828c82.MP4
+ex_lunge_dumbbell.mp4  Dumbbell Lunges Standing  https://wger.de/en/exercise/205/view/  original: https://wger.de/media/exercise-video/205/8b5acf7e-0e22-46d8-b5a9-6f7b4b94cfc5.mp4
+ex_walking_lunge_dumbbell.mp4  Dumbbell Lunges Walking  https://wger.de/en/exercise/206/view/  original: https://wger.de/media/exercise-video/206/bbf28534-6771-4bb3-934a-e8a7cb7961b8.mp4
+ex_overhead_triceps_extension_dumbbell.mp4  Dumbbell Triceps Extension  https://wger.de/en/exercise/211/view/  original: https://wger.de/media/exercise-video/211/12fa59a1-5578-4b5c-bb23-f71bc98afa09.MP4
+ex_face_pull_cable.mp4  Facepull  https://wger.de/en/exercise/222/view/  original: https://wger.de/media/exercise-video/222/8cce1853-e034-4953-8c41-0ba52b4442e7.mp4
+ex_chest_fly_dumbbell.mp4  Fly With Dumbbells  https://wger.de/en/exercise/238/view/  original: https://wger.de/media/exercise-video/238/8b5935a2-0cfb-4579-9e8f-40b6218d1d25.MP4
+ex_skullcrusher_dumbbell.mp4  Skullcrusher Dumbbells  https://wger.de/en/exercise/245/view/  original: https://wger.de/media/exercise-video/245/dc3e5939-7f95-44a1-8329-a62941d04a84.MP4
+ex_skullcrusher_ez_bar.mp4  Skullcrusher SZ-bar  https://wger.de/en/exercise/246/view/  original: https://wger.de/media/exercise-video/246/75eb8c88-922e-45c5-8be3-ac073f62b63f.MP4
+ex_front_squat_barbell.mp4  Front Squats  https://wger.de/en/exercise/257/view/  original: https://wger.de/media/exercise-video/257/01b07979-f498-45ec-b074-4b9bcac49f2d.mp4
+ex_hammer_curl_dumbbell.mp4  Hammer Curls  https://wger.de/en/exercise/272/view/  original: https://wger.de/media/exercise-video/272/90caa959-13da-4620-94cb-d99212158bb8.mp4
+ex_hammer_curl_cable_rope.mp4  Hammercurls on Cable  https://wger.de/en/exercise/275/view/  original: https://wger.de/media/exercise-video/275/aa8b1e86-f7ab-45c1-8bc7-19275b47cacb.mp4
+ex_hip_thrust_barbell.mp4  Hip Thrust  https://wger.de/en/exercise/294/view/  original: https://wger.de/media/exercise-video/294/77b99a16-da82-4236-8f1c-54d51e8b9d57.mp4
+ex_lateral_raise_dumbbell.mp4  Lateral Raises  https://wger.de/en/exercise/348/view/  original: https://wger.de/media/exercise-video/348/db747ec0-6f38-4735-a0e4-5e5048a7536c.mp4
+ex_lat_pulldown_cable.mp4  Lat Pull Down (Straight Back)  https://wger.de/en/exercise/355/view/  original: https://wger.de/media/exercise-video/355/f4e760e3-bc34-4aa1-a1b4-650a07338377.mp4
+ex_lying_leg_curl_machine.mp4  Leg Curls (laying)  https://wger.de/en/exercise/365/view/  original: https://wger.de/media/exercise-video/365/61c8c988-2a61-4254-b992-52f68b822eff.mp4
+ex_seated_leg_curl_machine.mp4  Leg Curls (sitting)  https://wger.de/en/exercise/366/view/  original: https://wger.de/media/exercise-video/366/b230ec0b-1c08-4578-9d27-7e7fd5ff6392.mp4
+ex_standing_leg_curl_machine.mp4  Leg Curls (standing)  https://wger.de/en/exercise/367/view/  original: https://wger.de/media/exercise-video/367/0ddd1e5c-678d-46da-b732-989e19504ed8.mp4
+ex_leg_press_machine.mp4  Leg Press  https://wger.de/en/exercise/371/view/  original: https://wger.de/media/exercise-video/371/bbc36231-27d3-4038-97eb-29c8c28b4c42.mp4
+ex_iso_lateral_row_machine.mp4  Leverage Machine Iso Row  https://wger.de/en/exercise/380/view/  original: https://wger.de/media/exercise-video/380/ecf00a6d-4f92-4ee6-88eb-dbc4ba613120.mp4
+ex_pendlay_row_barbell.mp4  Pendelay Rows  https://wger.de/en/exercise/448/view/  original: https://wger.de/media/exercise-video/448/00aeec11-15ff-4ce0-a880-b0f411632987.mp4
+ex_preacher_curl_ez_bar.mp4  Preacher Curls  https://wger.de/en/exercise/465/view/  original: https://wger.de/media/exercise-video/465/be212721-5167-4a2f-9a16-70d8a8c5aec7.mp4
+ex_pull_up.mp4  Pull-ups  https://wger.de/en/exercise/475/view/  original: https://wger.de/media/exercise-video/475/11ab2a25-ca6b-481f-9161-1043c17e2534.mp4
+ex_assisted_pull_up_machine.mp4  Pull Ups on Machine  https://wger.de/en/exercise/477/view/  original: https://wger.de/media/exercise-video/477/ad0da0a4-fe77-4c21-ba44-abb85a603f5f.mp4
+ex_romanian_deadlift_barbell.mp4  Romanian Deadlift  https://wger.de/en/exercise/507/view/  original: https://wger.de/media/exercise-video/507/b683ff23-5eb7-4631-bd82-12ca7cd61165.mp4
+ex_incline_bench_press_dumbbell.mp4  Incline Bench Press - Dumbbell  https://wger.de/en/exercise/537/view/  original: https://wger.de/media/exercise-video/537/e8987644-a057-43e4-a404-b9794dfe23ad.mp4
+ex_incline_bench_press_barbell.mp4  Incline Bench Press - Barbell  https://wger.de/en/exercise/538/view/  original: https://wger.de/media/exercise-video/538/1add5513-4c51-49d1-affe-e8ccfc6a4526.mp4
+ex_shoulder_press_machine.mp4  Shoulder Press, on Machine  https://wger.de/en/exercise/543/view/  original: https://wger.de/media/exercise-video/543/4f3465ab-8ff8-445b-960e-8ac67ca53772.mp4
+ex_shoulder_press_dumbbell.mp4  Shoulder Press, Dumbbells  https://wger.de/en/exercise/567/view/  original: https://wger.de/media/exercise-video/567/ba7c85db-40f6-4dde-87f2-c44bc4ff2616.mp4
+ex_shrug_dumbbell.mp4  Shrugs, Dumbbells  https://wger.de/en/exercise/572/view/  original: https://wger.de/media/exercise-video/572/06aa0297-4619-45d5-bc25-90cce4979d1a.mp4
+ex_shrug_smith_machine.mp4  Shrugs on Multipress  https://wger.de/en/exercise/575/view/  original: https://wger.de/media/exercise-video/575/412b58c0-b11a-4f05-9a3b-f57076ad3082.mp4
+ex_preacher_curl_dumbbell.mp4  Single-arm Preacher Curl  https://wger.de/en/exercise/584/view/  original: https://wger.de/media/exercise-video/584/b9e771b9-0a63-4157-9aa2-6c3ccbeccfc3.mp4
+ex_seated_calf_raise_machine.mp4  Sitting Calf Raises  https://wger.de/en/exercise/590/view/  original: https://wger.de/media/exercise-video/590/aced4d22-1d08-49a0-90e8-09b2c07b7f00.mp4
+ex_squat_barbell.mp4  Squats  https://wger.de/en/exercise/615/view/  original: https://wger.de/media/exercise-video/615/341081aa-218d-4011-8e71-fe3ffde3a20e.mp4
+ex_standing_calf_raise_machine.mp4  Standing Calf Raises  https://wger.de/en/exercise/622/view/  original: https://wger.de/media/exercise-video/622/53776e4d-a2f3-4042-b3c1-b0f2be2d99af.mp4
+ex_sumo_deadlift_barbell.mp4  Sumo Deadlift  https://wger.de/en/exercise/630/view/  original: https://wger.de/media/exercise-video/630/f5e3c55a-d660-446d-90ae-692b07cfaec0.mp4
+ex_triceps_kickback_dumbbell.mp4  Tricep Dumbbell Kickback  https://wger.de/en/exercise/655/view/  original: https://wger.de/media/exercise-video/655/e5cf126f-aec4-46af-9dc7-045a60c22def.mp4
+ex_triceps_pushdown_cable.mp4  Triceps Extensions on Cable With Bar  https://wger.de/en/exercise/660/view/  original: https://wger.de/media/exercise-video/660/8dd24e01-ea03-4140-9ffd-361f74ebe38f.MP4
+ex_overhead_press_barbell.mp4  Overhead Press  https://wger.de/en/exercise/687/view/  original: https://wger.de/media/exercise-video/687/5f488060-d579-42f3-b9db-a74f533a92e4.mp4
+ex_seated_cable_row.mp4  Seated Cable Row  https://wger.de/en/exercise/1117/view/  original: https://wger.de/media/exercise-video/1117/164a6d0d-dacf-44f3-81f1-8e74a35b0300.mp4
+ex_alternating_dumbbell_curl.mp4  Alternating Biceps Curls With Dumbbell  https://wger.de/en/exercise/1192/view/  original: https://wger.de/media/exercise-video/1192/83e33344-7543-4e0f-81b4-43990d38e7f3.mp4
+ex_low_cable_fly_crossover.mp4  Low Pulley Cable Fly  https://wger.de/en/exercise/1270/view/  original: https://wger.de/media/exercise-video/1270/ba908bfe-ce54-4d14-be88-f5f5827761f0.MP4
+ex_meadows_row_barbell.mp4  Meadows Row  https://wger.de/en/exercise/1304/view/  original: https://wger.de/media/exercise-video/1304/ce88956b-bc16-499d-a71d-7cf4d7147906.mp4
+ex_hack_squat_machine.mp4  Hack Squats  https://wger.de/en/exercise/1414/view/  original: https://wger.de/media/exercise-video/1414/c2928ee4-f89a-458c-aa44-eadc36049a17.mp4
+ex_triceps_kickback_cable.mp4  Cable Tricep Kickback  https://wger.de/en/exercise/1509/view/  original: https://wger.de/media/exercise-video/1509/2a423950-1004-4f5c-a36c-a94d66e40749.MP4
+ex_overhead_triceps_extension_cable.mp4  Overhead Cable Tricep Extension  https://wger.de/en/exercise/1513/view/  original: https://wger.de/media/exercise-video/1513/fd300c18-73e5-4441-a863-833e5bde49a2.MP4
+ex_chest_press_machine.mp4  Flat Machine Press  https://wger.de/en/exercise/1694/view/  original: https://wger.de/media/exercise-video/1694/f6e35627-9e39-4feb-92be-21e7837afe0c.MP4
+ex_bulgarian_split_squat_dumbbell.mp4  Bulgarian Squat with Dumbbells  https://wger.de/en/exercise/1706/view/  original: https://wger.de/media/exercise-video/1706/b49070e3-e460-4ad5-be17-fbcaa13ba6e9.mp4
+ex_seated_row_machine.mp4  Seated Row (Machine)  https://wger.de/en/exercise/1725/view/  original: https://wger.de/media/exercise-video/1725/e5b7deff-3201-4e96-a6f9-64f0a316dd02.mp4
+ex_straight_arm_pulldown_cable.mp4  Straight-Arm Pulldown (Cable)  https://wger.de/en/exercise/1726/view/  original: https://wger.de/media/exercise-video/1726/5be24e07-c686-41e5-ba99-09155223bf89.mp4
+ex_front_raise_cable.mp4  Front Raise (Cable)  https://wger.de/en/exercise/1731/view/  original: https://wger.de/media/exercise-video/1731/9b6c6282-b62a-43aa-98a4-98f236e3a7ee.mp4
+ex_lateral_raise_machine.mp4  Machine Side Lateral Raises  https://wger.de/en/exercise/1744/view/  original: https://wger.de/media/exercise-video/1744/252137db-e041-426c-8445-dc1278283e1d.mp4
+ex_squat_smith_machine.mp4  Smith machine squat  https://wger.de/en/exercise/1747/view/  original: https://wger.de/media/exercise-video/1747/7af1d939-4e91-40ad-85f0-07cd809597c9.mp4
+ex_hip_abduction_machine.mp4  Machine Hip Abduction  https://wger.de/en/exercise/1748/view/  original: https://wger.de/media/exercise-video/1748/a98aa4e6-59be-44f0-83a6-f389e7395d8a.mp4
+ex_reverse_fly_machine.mp4  Pec deck rear delt fly  https://wger.de/en/exercise/1775/view/  original: https://wger.de/media/exercise-video/1775/a0d24896-15c7-402b-ab00-3c8289b62615.mp4
+ex_triceps_rope_pushdown.mp4  Tricep Rope Pushdowns  https://wger.de/en/exercise/1900/view/  original: https://wger.de/media/exercise-video/1900/f7a3e1ae-0cc7-4988-a82e-58e7a5a8e215.MP4
+ex_single_arm_triceps_pushdown.mp4  Single-arm cable pushdown  https://wger.de/en/exercise/1969/view/  original: https://wger.de/media/exercise-video/1969/27402ef5-fc94-4302-a913-f6dc17dec9a5.MP4
+ex_lat_pulldown_machine.mp4  Plate-Loaded Lat Pulldown  https://wger.de/en/exercise/2623/view/  original: https://wger.de/media/exercise-video/2623/a04b82ad-1c7f-4d11-92d1-45984f343f39.mp4
+ex_bent_over_row_dumbbell.mp4  Bent Over Dumbbell Rows (Two Arms)  https://wger.de/en/exercise/2669/view/  original: https://wger.de/media/exercise-video/2669/812acc12-bc73-4fed-b00f-732c43dcf369.mp4

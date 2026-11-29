@@ -4,11 +4,12 @@ import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { DDL as MAIN_DDL } from "./schema";
+import { CLIPS_DDL } from "./schemaClips";
 import { FLOW_DDL } from "./schemaFlow";
 import * as schema from "./schema";
 
 /** The main tables, then the programs and Autopilot tables (schemaFlow.ts). */
-const DDL = [...MAIN_DDL, ...FLOW_DDL];
+const DDL = [...MAIN_DDL, ...FLOW_DDL, ...CLIPS_DDL];
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 

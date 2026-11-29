@@ -24,8 +24,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
-      // Signed-in answers are never kept by a browser or a shared cache. (Pictures under /api/media set their own, longer rule.)
-      { source: "/api/:path((?!media/).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // Signed-in answers are never kept by a browser or a shared cache. (Pictures under /api/media and exercise videos set their own, private rule.)
+      { source: "/api/:path((?!media/|exercise-clips/[^/]+/video).*)", headers: [{ key: "Cache-Control", value: "no-store" }] },
     ];
   },
   // A second dev server in the same folder (for testing next to the main one) needs its own build folder: set NEXT_DIST_DIR=.next-test
