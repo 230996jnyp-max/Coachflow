@@ -1,7 +1,7 @@
 "use client";
 
 import { Mic, MicOff, Send } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { Button, Card } from "@/components/ui";
 import { SOLO_EXAMPLE_COMMANDS } from "@/lib/voice/parse";
 
@@ -36,19 +36,18 @@ function getRecognition(): SpeechRecognitionType | null {
   return ((w.SpeechRecognition || w.webkitSpeechRecognition) as SpeechRecognitionType | undefined) ?? null;
 }
 
+const noSubscribe = () => () => {};
+
 export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
   const [listening, setListening] = useState(false);
-  const [supported, setSupported] = useState(true);
+  // Speech recognition exists only in some browsers; assume yes on the server, then ask the browser.
+  const supported = useSyncExternalStore(noSubscribe, () => getRecognition() !== null, () => true);
   const [typed, setTyped] = useState("");
   const [heard, setHeard] = useState("");
   const [result, setResult] = useState<VoiceResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const recRef = useRef<InstanceType<SpeechRecognitionType> | null>(null);
-
-  useEffect(() => {
-    setSupported(getRecognition() !== null);
-  }, []);
 
   const speak = useCallback((text: string) => {
     try {
@@ -95,7 +94,6 @@ export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
   const toggleMic = useCallback(() => {
     const Ctor = getRecognition();
     if (!Ctor) {
-      setSupported(false);
       setError("Voice recognition isn't supported in this browser. Type a command below instead.");
       return;
     }
