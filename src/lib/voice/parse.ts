@@ -167,7 +167,7 @@ export function parseVoiceCommand(raw: string, now = new Date(), role: VoiceRole
       return kg >= 20 && kg <= 400 ? { intent: "log-weight", weightKg: kg, text } : { intent: "log-weight", weightBad: true, text };
     }
     // Solo — "What's my plan today?" / "What should I train today?" (the AI trainer's plan; the plan is part of the AI trainer plan)
-    if (/\b(my|this week'?s?)\s+(plan|programme|program)\b|\bwhat should i (train|do|lift)\b|\bai trainer\b/.test(lower)) {
+    if (/\b(my|this week'?s?)\s+(plan|programme|program)\b|\bwhat should i (train|lift)\b|\bwhat should i do today\b|\bai trainer\b/.test(lower)) {
       return { intent: "plan-today", text };
     }
     // Solo — "What did I do last workout?" / "My last session"

@@ -1,25 +1,30 @@
 import { NextResponse } from "next/server";
+import { aiPlanView } from "@/lib/server/aiPlan";
 import { isSoloUser } from "@/lib/server/aiTrainer";
+import { runVoiceModel } from "@/lib/server/voiceModel";
 import { requireUser } from "@/lib/server/auth";
 import { badRequest, forbidden, readJson, route } from "@/lib/server/http";
+import { URGENT_WORDS } from "@/lib/aiTrainer";
 import { parseVoiceCommand, SOLO_EXAMPLE_COMMANDS } from "@/lib/voice/parse";
 import { aiPlanToday, finishOwnWorkout, lastWorkout, logOwnWeight, startOwnWorkout, traineeProgress, traineeToday } from "@/lib/server/voice";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const PAIN = /\b(hurt\w*|pain\w*|injur\w*|sprain\w*|strain(?:ed)?|pulled (?:a|my)|dizz\w*|faint\w*|numb\w*|tingl\w*|chest (?:pain|tight\w*))\b/i;
 const kg = (n: number) => `${Math.round(n * 10) / 10} kg`;
 const when = (daysAgo: number) => (daysAgo === 0 ? "today" : daysAgo === 1 ? "yesterday" : `${daysAgo} days ago`);
 
 /**
  * POST { transcript } — the voice assistant for people training on their own.
  *
- * Everything is answered locally by the parser in src/lib/voice/parse.ts and the server tools in src/lib/server/voice.ts: no AI model
- * is called and no API key is involved. The signed-in person's session cookie is the only identity: no name or id is ever taken from
- * what was said, so it can only read and change their own data.
+ * What the parser in src/lib/voice/parse.ts knows is answered locally by the server tools in src/lib/server/voice.ts: free, no AI model,
+ * no API key. Anything else goes to Claude (src/lib/server/voiceModel.ts) ONLY for someone with the AI assistant plan (S$30 a month, or
+ * the free time the owner grants); everyone else gets "I didn't catch that" with the examples. The signed-in person's session cookie
+ * is the only identity: no name or id is ever taken from what was said, so it can only read and change their own data.
  *
- * Not offered to coaches, gyms or the clients of a coach (403). The one command that reads the AI trainer's plan ("what's my plan
- * today?") needs the AI trainer plan once the owner has switched the paid plans on; everything else is free.
+ * Not offered to coaches, gyms or the clients of a coach (403). The command that reads the AI trainer's plan ("what's my plan
+ * today?") needs the AI trainer plan once the owner has switched the paid plans on; the other local commands are free.
  */
 export const POST = route(async (req) => {
   const me = await requireUser();
@@ -27,8 +32,20 @@ export const POST = route(async (req) => {
   const body = await readJson(req);
   const transcript = typeof body.transcript === "string" ? body.transcript.trim().slice(0, 500) : "";
   if (!transcript) throw badRequest("No transcript was given.");
+  const reply =(intent: string, text: string, data: unknown = null, extra: Record<string, unknown> = {}) => NextResponse.json({ intent, transcript, reply: text, data, ...extra });
+
+  // Pain or an injury is never a command and never reaches an AI model: the same answer for everyone, in the AI trainer's own words.
+  if (PAIN.test(transcript)) {
+    return reply(
+      "safety",
+      URGENT_WORDS.test(transcript)
+        ? "That sounds serious. Stop what you're doing, and if it is sharp, getting worse, or comes with chest pain, dizziness, numbness or trouble breathing, see a doctor now."
+        : "Sorry to hear that. Stop anything that hurts and don't train through sharp or growing pain. If it doesn't settle, see a doctor or physio. To pause your AI trainer plan, open the AI trainer tab and tap Something hurts.",
+      null,
+      { safety: true },
+    );
+  }
   const cmd = parseVoiceCommand(transcript, new Date(), "trainee");
-  const reply = (intent: string, text: string, data: unknown = null, extra: Record<string, unknown> = {}) => NextResponse.json({ intent, transcript, reply: text, data, ...extra });
 
   switch (cmd.intent) {
     case "my-workout": {
@@ -87,7 +104,16 @@ export const POST = route(async (req) => {
       if (r.next) return reply("plan-today", `Nothing planned today. Your next workout is ${r.next.name} on ${r.next.day}: ${list(r.next)}.`, r);
       return reply("plan-today", `Nothing planned for the rest of this week. Your plan has ${r.workoutsThisWeek} workout${r.workoutsThisWeek === 1 ? "" : "s"} this week.`, r);
     }
-    default:
-      return reply("unknown", `I didn't catch that. Try one of these: ${SOLO_EXAMPLE_COMMANDS.map((c) => `"${c}"`).join(", ")}.`);
+    default: {
+      // The parser doesn't know it. Someone with the AI assistant plan gets Claude (a plan they bought, or the free time the owner
+      // grants); when the paid plans are not switched on yet nobody does, so nothing here can cost money before then.
+      const access = await aiPlanView(me);
+      if (access.assistantVia === "paid" || access.assistantVia === "free") {
+        const m = await runVoiceModel(me, transcript);
+        if (m) return reply("model", m.reply, m.data, { via: "model", ...(m.limited ? { limited: true } : {}) });
+      }
+      const hint = access.enforced && access.eligible && !access.assistant ? " To ask in your own words, get the AI assistant plan (S$30 a month) in the AI trainer tab." : "";
+      return reply("unknown", `I didn't catch that. Try one of these: ${SOLO_EXAMPLE_COMMANDS.map((c) => `"${c}"`).join(", ")}.${hint}`, null, hint ? { upgrade: true } : {});
+    }
   }
 });
