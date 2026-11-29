@@ -42,6 +42,7 @@ export default function TermsPage() {
           <li>No unlawful, abusive or misleading use, and no trying to break into or overload the service or other people&apos;s accounts.</li>
           <li>Don&apos;t use bots, scrape the service, or sign up with someone else&apos;s details or a throwaway email address.</li>
           <li>Coaches must have the right to hold their clients&apos; information and must look after it.</li>
+          <li>Coaches who add their own exercise videos must have filmed them or have the right to use them, and anyone shown must have agreed to being shown to the coach&apos;s clients.</li>
         </ul>
       </section>
       <section>

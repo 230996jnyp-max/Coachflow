@@ -20,6 +20,16 @@ export interface MediaEntry {
   s: string[];
 }
 
+/**
+ * The dataset's photos are switched OFF. Its maintainer says the pictures were scraped from the internet and that he does not know
+ * whether they are royalty free (github.com/yuhonas/free-exercise-db issue 2), so showing them to customers is a copyright risk.
+ * They come back only if they are replaced by media CoachFlow has the right to use. The muscle diagram is shown instead.
+ */
+export const SHOW_DATASET_PHOTOS = false;
+
+/** The dataset's written steps are switched off too: the wording matches a commercial bodybuilding site's guides word for word. */
+export const SHOW_DATASET_STEPS = false;
+
 const CDN = "https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/exercises";
 export const mediaImage = (e: MediaEntry, frame: number) => `${CDN}/${e.d}/${frame}.jpg`;
 
@@ -33,6 +43,7 @@ let inflight: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
 function load() {
+  if (!SHOW_DATASET_PHOTOS && !SHOW_DATASET_STEPS) return; // nothing from the dataset is shown, so there is no need to download it
   if (state.map || inflight) return;
   inflight = fetch("/exercise-media.json")
     .then((r) => {
@@ -62,5 +73,5 @@ export function useExerciseMedia(exerciseId: string): { entry: MediaEntry | null
   useEffect(() => {
     load();
   }, []);
-  return { entry: s.map?.[exerciseId] ?? null, loading: !s.map && !s.failed };
+  return { entry: s.map?.[exerciseId] ?? null, loading: (SHOW_DATASET_PHOTOS || SHOW_DATASET_STEPS) && !s.map && !s.failed };
 }

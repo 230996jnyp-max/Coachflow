@@ -13,6 +13,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Local, git-excluded demo scripts (never shipped).
+    "scripts/demo-*",
   ]),
 ]);
 

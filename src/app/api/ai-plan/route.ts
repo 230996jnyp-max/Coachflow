@@ -1,0 +1,37 @@
+import { NextResponse } from "next/server";
+import { aiPlanView, openAiPlanPortal, startAiPlanCheckout } from "@/lib/server/aiPlan";
+import { requireUser } from "@/lib/server/auth";
+import { assertSameOrigin, badRequest, readJson, route } from "@/lib/server/http";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 30;
+
+/** GET — what the signed-in person has (AI trainer / AI assistant), why, the prices, and when it renews. */
+export const GET = route(async () => {
+  const me = await requireUser(["CLIENT"], { skipBilling: true });
+  return NextResponse.json({ plan: await aiPlanView(me) });
+});
+
+/**
+ * POST { action }
+ *  checkout { plan: "TRAINER" | "ASSISTANT" | "BOTH" }  buy a plan (Stripe Checkout, charged today: no free trial) or, if they already
+ *                                                       have one feature, move to the bundle. Answers { url } or { changed: true }.
+ *  portal                                               Stripe's page to change the card, see invoices or cancel. Answers { url }.
+ */
+export const POST = route(async (req) => {
+  assertSameOrigin(req);
+  const body = await readJson(req, 2_000);
+  const me = await requireUser(["CLIENT"], { skipBilling: true });
+  const origin = process.env.APP_URL || new URL(req.url).origin;
+  switch (body.action) {
+    case "checkout": {
+      const r = await startAiPlanCheckout(me, body.plan, origin);
+      return NextResponse.json({ url: r.url, changed: r.changed, plan: r.plan });
+    }
+    case "portal":
+      return NextResponse.json({ url: await openAiPlanPortal(me, origin) });
+    default:
+      throw badRequest("Unknown action.");
+  }
+});

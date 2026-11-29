@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { GoalCard } from "@/components/goal/GoalCard";
 import { PasswordBanner } from "@/components/PasswordBanner";
+import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
 import { Badge, Button, Card, EmptyState, PageHeader, SectionTitle, Stat } from "@/components/ui";
 import { useViewer } from "@/lib/hooks";
 import { doneWorkouts, formatSet, PR_LABELS, weeklyBuckets, weekStreak, workoutSetCount, workoutVolume } from "@/lib/stats";
@@ -48,6 +49,7 @@ export function PersonalHome() {
   return (
     <div className="space-y-8">
       <PageHeader title={`${hi}, ${user.prefs?.nick || user.name.split(" ")[0]}`} subtitle={profile?.personalGoal ? `Goal: ${profile.personalGoal}` : undefined} />
+      <VoiceAssistant />
       <PasswordBanner />
 
       <section data-tour="home-goal">

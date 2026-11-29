@@ -12,6 +12,7 @@ export default function PrivacyPage() {
           <li>Account details: name, username, email, phone / WhatsApp number, date of birth, unit preference and your password (stored only as a one-way hash).</li>
           <li>Training information you enter: workouts, routines, body measurements, progress photos, goals, injury or medical notes, food diary entries and chat messages.</li>
           <li>If you sign in with Google, Facebook or Microsoft: the provider&apos;s ID for you, plus the name and email address it shares with us. We do not receive your provider password and do not keep any access token.</li>
+          <li>Videos a coach adds to an exercise: the video and when it was added. Only that coach and their clients can watch it, and it is erased if the coach deletes the video or their account.</li>
           <li>Booking details if you use a coach: sessions, places, attendance and credits.</li>
           <li>If you join the waitlist for the AI personal trainer: your email address, which side of the app you came from, and when you joined. We use it only to tell you when the feature is ready.</li>
           <li>Technical data needed to run the service: a sign-in cookie, and network addresses used only for abuse limits (stored in scrambled form).</li>
@@ -33,7 +34,7 @@ export default function PrivacyPage() {
         <ul>
           <li>Your coach, if you join one, after they accept you. A coach does not see anything of yours before that, except your name, goal and experience level on the request.</li>
           <li>Service providers who help us run CoachFlow: our hosting and database provider, our email provider, Google Maps (place search) and AI providers.</li>
-          <li>AI: when you use an AI feature, the text or photo you submit (for example workout notes or a meal photo) is sent to an AI provider to produce the result. We don&apos;t send your name. Under-18s cannot use AI features.</li>
+          <li>AI: when you use an AI feature, the text or photo you submit (for example workout notes, a meal photo, or what you say or type to the AI voice assistant) is sent to an AI provider, such as Anthropic, to produce the result. We don&apos;t send your name. Under-18s cannot use AI features.</li>
           <li>We do not sell your information.</li>
         </ul>
       </section>
@@ -43,7 +44,7 @@ export default function PrivacyPage() {
       </section>
       <section>
         <h2>6. Keeping and deleting</h2>
-        <p>We keep your information while your account is open. A coach who deletes a client also deletes that client&apos;s training and food data. You can ask us to delete your account and data at any time.</p>
+        <p>We keep your information while your account is open. A coach who deletes a client also deletes that client&apos;s training and food data. You can delete your account and data yourself at any time, in Settings, Profile, Delete account (or on the <a href="/delete-account" className="underline">delete account page</a>), or ask us to.</p>
       </section>
       <section>
         <h2>7. Your rights</h2>

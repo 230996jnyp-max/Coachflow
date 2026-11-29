@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CreditHistory } from "@/components/attendance/CreditHistory";
 import { ConnectedSignIn } from "./ConnectedSignIn";
+import { DeleteAccount } from "./DeleteAccount";
 import { GymAffiliation } from "@/components/gym/GymAffiliation";
 import { HaveACoachCard } from "@/components/coachlink/CoachLink";
 import { FormPreviewModal, FormsPreviewRows } from "@/components/intake/FormsPreview";
@@ -74,6 +75,11 @@ export function ProfileSection() {
         </Link>
         <ConnectedSignIn />
       </Block>
+      {!user.isOwner && (
+        <Block title="Delete account" hint="Erase your account and everything stored in it, for good.">
+          <DeleteAccount />
+        </Block>
+      )}
       {!isTrainer && !isPersonal && (
         <Block title="Home address">
           <HomeAddressField clientId={user.id} label="Home address (for sessions at home)" hint="Your coach travels here when a session is at home. Only you and your coach can see it." />
@@ -435,6 +441,12 @@ export function HelpSection() {
       </Block>
       <Block title="Install the app" hint="Add CoachFlow to your home screen so it opens full-screen, like a normal app.">
         <InstallButton />
+      </Block>
+      <Block title="Open-source credits" hint="Work by other people that CoachFlow shows, with thanks.">
+        <p className="text-sm text-muted">
+          Exercise videos: from the open <a className="font-semibold text-accent" href="https://wger.de" target="_blank" rel="noopener noreferrer">wger</a> project, made by Goulart, licensed{" "}
+          <a className="font-semibold text-accent" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. CoachFlow shortened and compressed them. The credit is also shown under each video.
+        </p>
       </Block>
       <Block title="Help">
         <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent">

@@ -12,6 +12,7 @@
     "stripe:setup": "tsx scripts/setup-stripe.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@napi-rs/canvas": "^1.0.13",
     "@neondatabase/serverless": "^1.2.0",
     "@node-rs/argon2": "^2.0.2",

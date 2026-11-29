@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildPlan, reportHurts, requireSolo, resumeTraining, saveProfile, trainerView } from "@/lib/server/aiTrainer";
+import { aiPlanView, requireAiAccess } from "@/lib/server/aiPlan";
 import { requireUser } from "@/lib/server/auth";
 import { badRequest, readJson, route } from "@/lib/server/http";
 
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
 /** GET — the signed-in solo trainee's AI trainer: whether it is set up, this week's plan, and whether it is paused. */
 export const GET = route(async () => {
   const me = await requireUser(["CLIENT"]);
-  return NextResponse.json({ trainer: await trainerView(me) });
+  // `plan` says whether they have paid for it (or are on the free time existing users get), so the screen can show the plans instead.
+  return NextResponse.json({ trainer: await trainerView(me), plan: await aiPlanView(me) });
 });
 
 /**
@@ -24,6 +26,8 @@ export const POST = route(async (req) => {
   const body = await readJson(req, 60_000);
   const me = await requireUser(["CLIENT"]);
   requireSolo(me);
+  // "Something hurts" is a safety action and never sits behind a paywall; everything else needs the AI trainer plan (once the plans are on).
+  if (body.action !== "hurts") await requireAiAccess(me, "trainer");
   switch (body.action) {
     case "setup":
       return NextResponse.json({ trainer: await saveProfile(me, body) });

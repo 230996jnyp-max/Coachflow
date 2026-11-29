@@ -1,8 +1,7 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Sparkles } from "lucide-react";
 import { SchemaPreview, TrackingEditorModal } from "@/components/sports/TrackingEditorModal";
@@ -11,12 +10,13 @@ import { axisProps, C, ChartBox, tooltipStyle } from "@/components/progress/char
 import { MEASURE_LABELS } from "@/data/exercises";
 import { hideSharedExercise } from "@/lib/store";
 import { useViewer } from "@/lib/hooks";
-import { mediaImage, useExerciseMedia, type MediaEntry } from "@/lib/exerciseMedia";
+import { SHOW_DATASET_STEPS, useExerciseMedia } from "@/lib/exerciseMedia";
 import { disciplineOf, sportLabel, STRENGTH } from "@/lib/sports";
 import { doneWorkouts, exerciseHistory, formatSet, type ExercisePoint } from "@/lib/stats";
 import { formatValue, isChartable, trackingPoints } from "@/lib/tracking";
 import type { Exercise, MeasureType, Workout } from "@/lib/types";
 import { cn, fmtClock, fromKg, round, weightUnit } from "@/lib/utils";
+import { ExerciseMedia } from "./ExerciseMedia";
 import { MuscleMap } from "./MuscleMap";
 
 type Tab = "summary" | "history" | "howto";
@@ -145,7 +145,7 @@ function Detail({ exercise, onClose, clientId }: { exercise: Exercise; onClose: 
 
         {tab === "summary" && (
           <>
-            <Media exercise={exercise} entry={entry} loading={loading} />
+            <ExerciseMedia exercise={exercise} isTrainer={isTrainer} />
             <div className="flex flex-wrap items-center gap-2">
               <Badge>{exercise.equipment}</Badge>
               {exercise.tracking ? null : <Badge>{MEASURE_LABELS[exercise.type]}</Badge>}
@@ -294,7 +294,7 @@ function Detail({ exercise, onClose, clientId }: { exercise: Exercise; onClose: 
 
         {tab === "howto" && (
           <div className="space-y-4">
-            {entry?.s?.length ? (
+            {SHOW_DATASET_STEPS && entry?.s?.length ? (
               <ol className="space-y-3">
                 {entry.s.map((step, i) => (
                   <li key={i} className="flex gap-3 text-sm leading-relaxed">
@@ -315,62 +315,15 @@ function Detail({ exercise, onClose, clientId }: { exercise: Exercise; onClose: 
                 )}
               </div>
             )}
-            {entry && (
+            {SHOW_DATASET_STEPS && entry && (
               <p className="border-t border-line pt-3 text-[11px] text-muted">
-                Exercise photos and instructions from the open-source <span className="font-semibold">free-exercise-db</span> (public domain).
+                Instructions from the open-source <span className="font-semibold">free-exercise-db</span>.
               </p>
             )}
           </div>
         )}
       </div>
     </Modal>
-  );
-}
-
-/** Start/end photos that alternate, falling back to the generated muscle diagram. */
-function Media({ exercise, entry, loading }: { exercise: Exercise; entry: MediaEntry | null; loading: boolean }) {
-  const [frame, setFrame] = useState(0);
-  const [broken, setBroken] = useState(false);
-  const frames = entry && !broken ? entry.n : 0;
-
-  useEffect(() => {
-    if (frames < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setFrame((f) => (f + 1) % frames), 1100);
-    return () => clearInterval(t);
-  }, [frames]);
-
-  if (loading) return <div className="aspect-[4/3] animate-pulse rounded-2xl bg-field" aria-label="Loading photo" />;
-  if (!entry || broken) {
-    return (
-      <div className="rounded-2xl border border-line bg-field/50 p-4">
-        <MuscleMap primary={exercise.primary} secondary={exercise.secondary} joints={exercise.joints} tissues={exercise.tissues} />
-        <p className="mt-2 text-center text-[11px] text-muted">No photo for this exercise — showing the {exercise.joints?.length || exercise.tissues?.length ? "muscles and joints" : "muscles"} it trains.</p>
-      </div>
-    );
-  }
-  return (
-    <div>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-white">
-        {Array.from({ length: entry.n }, (_, i) => (
-          <img
-            key={i}
-            src={mediaImage(entry, i)}
-            alt={`${exercise.name} — position ${i + 1}`}
-            onError={() => setBroken(true)}
-            className={cn("absolute inset-0 h-full w-full object-contain transition-opacity duration-300", i === frame ? "opacity-100" : "opacity-0")}
-          />
-        ))}
-      </div>
-      {entry.n > 1 && (
-        <div className="mt-2 flex justify-center gap-2">
-          {Array.from({ length: entry.n }, (_, i) => (
-            <button key={i} aria-label={`Show position ${i + 1}`} onClick={() => setFrame(i)} className="flex h-6 w-6 items-center justify-center">
-              <span className={cn("h-2 w-2 rounded-full", i === frame ? "bg-accent" : "bg-line")} />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
   );
 }
 

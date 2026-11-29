@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { ConsultCard } from "@/components/consult/ConsultCard";
 import { FormFill } from "@/components/intake/FormParts";
 import { Badge, Button, Card, Modal, Notice, PageHeader, SectionTitle, Segmented, Textarea } from "@/components/ui";
+import { AiPlanCard } from "@/components/aitrainer/AiPlanCard";
+import type { AiPlanView } from "@/lib/aiPlan";
 import { EQUIPMENT_LABEL, NOT_MEDICAL_ADVICE, TRAINER_EQUIPMENT, type PlanExercise, type TrainerEquipment } from "@/lib/aiTrainer";
 import { CLEARANCE_MESSAGE, parqFlags, type GoalsData, type ParqData } from "@/lib/intakeForms";
 import { useViewer } from "@/lib/hooks";
@@ -27,6 +29,8 @@ export function AiTrainer() {
   const { user, exMap, db } = useViewer();
   const router = useRouter();
   const [view, setView] = useState<TrainerView | null>(null);
+  const [access, setAccess] = useState<AiPlanView | null>(null);
+  const [plansOpen, setPlansOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [step, setStep] = useState<Step>(null);
@@ -39,18 +43,24 @@ export function AiTrainer() {
   const [urgent, setUrgent] = useState(false);
   const [restartOk, setRestartOk] = useState(false);
 
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let live = true;
     void (async () => {
-      const r = await api<{ trainer: TrainerView }>("/api/ai-trainer");
+      const r = await api<{ trainer: TrainerView; plan: AiPlanView }>("/api/ai-trainer");
       if (!live) return;
       if (!r.ok || !r.data) return setError(r.error ?? "Couldn't load your AI trainer.");
       setView(r.data.trainer);
+      setAccess(r.data.plan);
     })();
     return () => {
       live = false;
     };
-  }, []);
+  }, [reload]);
+
+  // Without the plan (once the owner has switched the plans on) they see the plans instead of the set-up and the weekly plan.
+  // A paused plan still shows its safety advice.
+  const locked = !!access && access.enforced && !access.trainer;
 
   // The plan's workouts become the person's own routines, so "Start" opens the normal workout screen.
   const plan = view?.plan ?? null;
@@ -83,6 +93,17 @@ export function AiTrainer() {
   };
 
   const flagged = draft.parq ? parqFlags(draft.parq).length > 0 : false;
+
+  /* ---------------- No plan yet ---------------- */
+  if (view && access && locked && !view.paused) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-5">
+        <PageHeader title="Your AI trainer" subtitle="A plan made for you each week, from your goals and health." />
+        {new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("plan") === "cancelled" && <Notice tone="info">No payment was taken. Pick a plan when you are ready.</Notice>}
+        <AiPlanCard plan={access} onChanged={() => setReload((n) => n + 1)} />
+      </div>
+    );
+  }
 
   /* ---------------- Not set up yet ---------------- */
   if (view && (!view.ready || step)) {
@@ -220,6 +241,23 @@ export function AiTrainer() {
         }
       />
       {error && <Notice tone="error">{error}</Notice>}
+      {access && locked && <AiPlanCard plan={access} onChanged={() => setReload((n) => n + 1)} />}
+      {access && access.enforced && !locked && access.trainerVia === "free" && access.freeUntil && (
+        <Notice tone="info" action={<Button variant="secondary" size="sm" onClick={() => setPlansOpen(true)}>See plans</Button>}>
+          Free until {new Date(access.freeUntil).toLocaleDateString("en-SG", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Singapore" })}, then S$30 a month.
+        </Notice>
+      )}
+      {access && access.enforced && !locked && access.trainerVia === "paid" && (
+        <Notice tone="info" action={<Button variant="secondary" size="sm" onClick={() => setPlansOpen(true)}>Your plan</Button>}>
+          {access.plan === "BOTH" ? "AI trainer + AI assistant" : "AI trainer"} plan
+          {access.cancelAtPeriodEnd && access.periodEnd ? ` · ends ${new Date(access.periodEnd).toLocaleDateString("en-SG", { day: "numeric", month: "long", timeZone: "Asia/Singapore" })}` : ""}
+        </Notice>
+      )}
+      {plansOpen && access && (
+        <Modal open onClose={() => setPlansOpen(false)} title="AI plans">
+          <AiPlanCard plan={access} onChanged={() => { setPlansOpen(false); setReload((n) => n + 1); }} />
+        </Modal>
+      )}
       <ConsultCard />
 
       {view.paused ? (
