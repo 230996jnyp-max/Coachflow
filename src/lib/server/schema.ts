@@ -888,6 +888,27 @@ export const aiPlans = pgTable(
 export type AiPlanRow = typeof aiPlans.$inferSelect;
 
 /**
+ * The voice assistant's AI part for coaches and gyms (lib/voicePlan.ts): S$10 a month for a coach (owner_key = the coach's user id,
+ * kind COACH) or S$30 a month for a gym (owner_key = the gym id, kind GYM), which covers everyone in the gym.
+ * status: NONE | ACTIVE | PAST_DUE | CANCELED, kept from Stripe.
+ */
+export const voicePlans = pgTable(
+  "voice_plans",
+  {
+    ownerKey: text("owner_key").primaryKey(),
+    kind: text("kind").notNull(),
+    status: text("status").notNull().default("NONE"),
+    stripeCustomerId: text("stripe_customer_id"),
+    stripeSubscriptionId: text("stripe_subscription_id"),
+    periodEnd: timestamp("period_end", { withTimezone: true }),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("voice_plans_customer_idx").on(t.stripeCustomerId)],
+);
+export type VoicePlanRow = typeof voicePlans.$inferSelect;
+
+/**
  * Class events, for the occupancy analytics: someone joined the waitlist of a full class, or a client left a class they had a place in.
  * Only counts are kept (no client is recorded), because the history is otherwise lost: waitlists are cleared when a class finishes.
  * kind: WAITLIST | CANCEL | LATE_CANCEL (left inside the coach's notice window).
@@ -1982,6 +2003,17 @@ export const DDL = [
     PRIMARY KEY (provider, subject)
   )`,
   `CREATE INDEX IF NOT EXISTS oauth_identities_user_idx ON oauth_identities (user_id)`,
+  `CREATE TABLE IF NOT EXISTS voice_plans (
+    owner_key text PRIMARY KEY,
+    kind text NOT NULL,
+    status text NOT NULL DEFAULT 'NONE',
+    stripe_customer_id text,
+    stripe_subscription_id text,
+    period_end timestamptz,
+    cancel_at_period_end boolean NOT NULL DEFAULT false,
+    updated_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS voice_plans_customer_idx ON voice_plans (stripe_customer_id) WHERE stripe_customer_id IS NOT NULL`,
   `CREATE TABLE IF NOT EXISTS coach_public (
     coach_id text PRIMARY KEY,
     is_public boolean NOT NULL DEFAULT true,

@@ -71,7 +71,7 @@ export interface VoiceBookingOut {
   focus: string;
 }
 
-function toLocalParts(iso: string, offsetMin: number): { dateLocal: string; timeLocal: string } {
+export function toLocalParts(iso: string, offsetMin: number): { dateLocal: string; timeLocal: string } {
   const local = new Date(new Date(iso).getTime() + offsetMin * 60000);
   return {
     dateLocal: local.toISOString().slice(0, 10),
@@ -79,7 +79,7 @@ function toLocalParts(iso: string, offsetMin: number): { dateLocal: string; time
   };
 }
 
-function toVoiceBooking(
+export function toVoiceBooking(
   b: ReturnType<typeof toBooking>,
   name: string,
   offsetMin = 480,
@@ -132,7 +132,7 @@ export async function findClient(me: UserRow, spoken?: string): Promise<{ row: U
   return null;
 }
 
-function isAmbiguous(
+export function isAmbiguous(
   r: unknown,
 ): r is { ambiguous: string[] } {
   return !!r && typeof r === "object" && "ambiguous" in (r as Record<string, unknown>);
@@ -303,7 +303,7 @@ export async function bookClient(me: UserRow, cmd: ParsedCommand) {
 }
 
 /** Resolve a booking to cancel / move: by client + day/time, or the client's next upcoming session. */
-async function resolveBooking(me: UserRow, cmd: ParsedCommand) {
+export async function resolveBooking(me: UserRow, cmd: ParsedCommand) {
   const schedule = await loadSchedule(me);
   let list = schedule.bookings.filter((b) => (b.status === "PENDING" || b.status === "CONFIRMED"));
   if (cmd.clientName) {
@@ -321,7 +321,9 @@ async function resolveBooking(me: UserRow, cmd: ParsedCommand) {
     // to a different session — that would cancel/move the wrong booking.
     return { error: "I couldn't find a session at that day and time." };
   } else if (cmd.date) {
-    const hit = list.filter((b) => b.start.slice(0, 10) === cmd.date).sort((a, b) => a.start.localeCompare(b.start))[0];
+    // The coach's local day, not the UTC date (a 7 am session in Singapore is the previous day in UTC).
+    const offset = (await rulesFor(me.id)).utcOffsetMin;
+    const hit = list.filter((b) => toLocalParts(b.start, offset).dateLocal === cmd.date).sort((a, b) => a.start.localeCompare(b.start))[0];
     if (hit) return { booking: hit };
     return { error: "I couldn't find a session on that day." };
   }
@@ -456,7 +458,7 @@ export async function traineeCredits(me: UserRow) {
 
 /** 3 (trainee) — Book a session with my own coach. Same rules as POST /api/bookings for a client:
  *  notice period, open slot, credits left, no overlap, travel buffer (not waived for clients). */
-export async function bookOwnSession(me: UserRow, cmd: ParsedCommand) {
+export async function bookOwnSession(me: UserRow, cmd: ParsedCommand, opts: { dryRun?: boolean } = {}) {
   const coach = await coachOf(me);
   if (!coach) return { error: "You don't have a coach assigned yet, so there's no one to book with. Link a coach first, then try again." };
   if (!cmd.date) return { error: "Which day? Say a day and a time, like Tuesday 6pm." };
@@ -481,6 +483,8 @@ export async function bookOwnSession(me: UserRow, cmd: ParsedCommand) {
   if (await hasConflict(coach.id, start, end)) return { error: "That time overlaps another session." };
   const travel = await travelCheck(coach.id, start, end, requestLoc({ gymId, customGym: customGym || undefined }), rules, undefined, false);
   if (travel) return { error: travel };
+  // The voice assistant reads the booking back first; it books (with every check run again) only after the client taps Confirm.
+  if (opts.dryRun) return { preview: { coachName: coach.name, when: await whenText(coach.id, start), location: gymId ? (schedule.gyms.find((g) => g.id === gymId)?.name ?? "your gym") : customGym } };
 
   const d = await db();
   const id = `b_${randomUUID()}`;

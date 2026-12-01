@@ -17,6 +17,7 @@ import { useViewer } from "@/lib/hooks";
 import { mediaUrl } from "@/lib/prefs";
 import { api } from "@/lib/store";
 import { cn } from "@/lib/utils";
+import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
 
 type Tab = "overview" | "schedule" | "hours" | "team" | "roles" | "settings" | "activity" | "billing";
 
@@ -111,7 +112,12 @@ export default function GymAdminPage() {
       {!state && !error && <Card className="p-6 text-center text-sm text-muted">Loading…</Card>}
       {state && g && state.settings && (
         <>
-          {tab === "overview" && <GymOverview state={state} goTo={(t) => setTab(t as Tab)} />}
+          {tab === "overview" && (
+            <>
+              <VoiceAssistant />
+              <GymOverview state={state} goTo={(t) => setTab(t as Tab)} />
+            </>
+          )}
           {tab === "schedule" && <GymSchedule gym={g} />}
           {tab === "hours" && <GymHours />}
           {tab === "team" && <GymTeam gym={g} settings={state.settings} />}
