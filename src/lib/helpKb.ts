@@ -231,7 +231,7 @@ export const HELP: HelpEntry[] = [
     title: "AI trainer plans and prices",
     aud: ["solo"],
     keys: "ai trainer ai plan weekly plan program price cost subscription s$30 s$50 assistant buy upgrade subscribe how much",
-    answer: "The AI trainer builds you a weekly plan and adjusts it as you train. It costs S$30 a month; the AI assistant (voice and typed commands) is S$30 a month; or get both for S$50 a month. You can cancel any time from the plan page.",
+    answer: "The AI trainer builds you a weekly plan and adjusts it as you train. It costs S$30 a month and includes the AI assistant (ask the voice assistant in your own words). You can cancel any time from the plan page.",
     links: [{ label: "AI trainer", href: "/ai-trainer" }],
   },
   {
@@ -246,7 +246,7 @@ export const HELP: HelpEntry[] = [
     id: "voice-assistant",
     title: "Voice assistant",
     keys: "voice assistant speak microphone mic talk command hands free say log weight whats my day",
-    answer: "Tap the mic on Home and say a command, or type it. Basic commands are free for everyone. To ask in your own words, the AI assistant is an add-on: S$30 a month for solo users, S$10 for coaches, S$30 for gyms.",
+    answer: "Tap the mic on Home and say a command, or type it. Basic commands are free for everyone. To ask in your own words: solo users get it with the S$30 a month AI trainer plan; for coaches and gyms it is an add-on at S$10 a month each.",
     links: [{ label: "Home", href: "/home" }],
   },
 

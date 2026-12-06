@@ -12,7 +12,7 @@ import { badRequest, forbidden, HttpError } from "./http";
 import { gymMembers, voicePlans, type UserRow, type VoicePlanRow } from "./schema";
 
 /*
- * The voice assistant's AI part for coaches and gyms (rules in lib/voicePlan.ts). S$10 a month for a coach, S$30 a month for a gym
+ * The voice assistant's AI part for coaches and gyms (rules in lib/voicePlan.ts). S$10 a month for a coach, S$10 a month for a gym
  * (covers everyone in it). One Stripe subscription per coach or per gym, on the CoachFlow account. Nothing is charged, and nobody gets
  * the AI part, until the owner switches paid AI features on (AI_PLANS_ENFORCED=1), the same switch as the solo AI plans.
  */

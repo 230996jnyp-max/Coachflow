@@ -14,7 +14,7 @@ import { money, type VoiceAccessView, type VoicePlanKind } from "@/lib/voicePlan
  *    browser's own speech recognition (Chrome on desktop and Android) instead. The typed box is always there.
  *  - Reply: shown on screen and read aloud with the browser's text to speech.
  *  - Booking, moving and cancelling are read back with Confirm and Cancel buttons; nothing changes until Confirm is tapped.
- *  - Coaches and gym owners see what asking in their own words costs (S$10 a coach, S$30 a whole gym) and can buy or manage it here.
+ *  - Coaches and gym owners see what asking in their own words costs (S$10 a coach, S$10 a whole gym) and can buy or manage it here.
  * The words are POSTed to /api/voice-assistant, which answers from what the signed-in person may already see. Nothing sensitive is kept here.
  */
 
@@ -409,7 +409,7 @@ export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
   );
 }
 
-/** For coaches and gyms: whether asking in your own words is on, and the S$10 / S$30 plan to switch it on or manage it. */
+/** For coaches and gyms: whether asking in your own words is on, and the S$10 plan to switch it on or manage it. */
 function VoicePlanStrip({ access, justBought }: { access: VoiceAccessView; justBought: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

@@ -12,8 +12,8 @@ import { classFill, clientSummary, coachDay, coachPerformance, gymDay, gymMoney,
  * The voice assistant's Claude fallback, for what someone says that the local parser doesn't know.
  *
  * Two kinds of people, each with their own tools:
- *  - someone training on their own (with the AI assistant plan): seven tools on their OWN data, none takes a name or an id;
- *  - a coach (with the S$10 plan, their gym's S$30 plan, or the app owner): their own schedule and clients, and for a gym's owner or
+ *  - someone training on their own (with the AI trainer plan): seven tools on their OWN data, none takes a name or an id;
+ *  - a coach (with the S$10 plan, their gym's S$10 plan, or the app owner): their own schedule and clients, and for a gym's owner or
  *    admin the parts of the gym their role allows. Booking, moving and cancelling only PROPOSE a change: the coach sees what would
  *    happen and taps Confirm, and the change is made then (never by Claude).
  * The route checks access before calling this. The key is read only here, from ANTHROPIC_API_KEY, on the server, never logged.
@@ -307,7 +307,7 @@ async function runLoop(me: UserRow, transcript: string, spec: LoopSpec, getConfi
   }
 }
 
-/** Someone training on their own (the route checked their AI assistant plan). Returns null when there is no key or the call failed. */
+/** Someone training on their own (the route checked their AI trainer plan). Returns null when there is no key or the call failed. */
 export async function runVoiceModel(me: UserRow, transcript: string): Promise<VoiceModelResult | null> {
   return runLoop(me, transcript, { system: soloPrompt(), tools: SOLO_TOOLS, writes: SOLO_WRITES, run: (n, i) => runSoloTool(me, n, i, transcript) }, () => undefined);
 }

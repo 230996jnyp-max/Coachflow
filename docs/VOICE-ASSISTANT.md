@@ -5,9 +5,9 @@ is free and uses no AI. Anything else ("ask in your own words") goes to Claude, 
 
 | Who | Where | Free commands | Asking in your own words (Claude) |
 |---|---|---|---|
-| Someone training on their own | Home (`PersonalHome`) | Their own workouts, progress, weight | **AI assistant plan**: S$30 a month (S$50 with the AI trainer) |
+| Someone training on their own | Home (`PersonalHome`) | Their own workouts, progress, weight | **AI trainer plan**: S$30 a month, which includes asking in your own words (the old S$30 assistant plan and S$50 bundle are no longer sold; people who bought them keep them until they cancel) |
 | A coach | Dashboard (`/trainer`) | Their day, clients, payments and credits, booking / moving / cancelling | **S$10 a month** for the coach, or included in their gym's plan |
-| A gym's owner and admins | Gym portal overview (`/gym-admin`), plus their coach dashboard | The coach commands, plus the gym commands their role allows | **S$30 a month for the whole gym**: owner, admins and every coach |
+| A gym's owner and admins | Gym portal overview (`/gym-admin`), plus their coach dashboard | The coach commands, plus the gym commands their role allows | **S$10 a month for the whole gym** (was S$30; gyms already subscribed stay on their S$30 price until they cancel and re-subscribe): owner, admins and every coach |
 | A coach's client | Home (`/home`) | Their own day, credits, booking with their coach, workouts, progress, weight | Never (their coach is the person to ask) |
 
 The app owner gets Claude free. **Nobody gets Claude, and nothing can be bought, until `AI_PLANS_ENFORCED=1`.** Until then everyone has the free commands.
@@ -93,17 +93,17 @@ When the parser doesn't know what was said and the person has Claude (`claude-ha
   from `ANTHROPIC_API_KEY` and is never logged.
 - Every answer is recorded in the owner's AI usage tracker as "AI voice assistant".
 - Cost: about 1.4k to 3k input and 50 to 150 output tokens per question, about US$0.0004 at Haiku 5.5's price. Even the 100-a-day cap is about
-  US$1.1 a month, against S$10 or S$30.
+  US$1.1 a month, against S$10.
 - **Privacy:** what someone says, and the tool results (for a coach: their clients' names, sessions, credits, recent workouts and pain scores), are
   sent to Anthropic when Claude answers. Say so in the privacy policy before switching this on.
 
 ## Billing (coach and gym plans)
 
-- `src/lib/voicePlan.ts`: prices (`VOICE_PLAN_CENTS`: COACH 1000, GYM 3000), who pays (`claudeViaFor`: owner, then gym, then coach).
+- `src/lib/voicePlan.ts`: prices (`VOICE_PLAN_CENTS`: COACH 1000, GYM 1000), who pays (`claudeViaFor`: owner, then gym, then coach).
 - `src/lib/server/voicePlan.ts`: `voiceAccess(me)` (what someone gets, read by the route and the screens), Stripe Checkout and portal, and
   the webhook handler (`handleVoicePlanEvent`, called from `billing.handleStripeEvent`). One subscription per coach (keyed by user id) or
   per gym (keyed by gym id) in the `voice_plans` table. Prices are created on first use with lookup keys `coachflow_voice_coach_1000_sgd`
-  and `coachflow_voice_gym_3000_sgd`. Only the gym's owner can buy or manage the gym plan.
+  and `coachflow_voice_gym_1000_sgd` (the old `coachflow_voice_gym_3000_sgd` price stays for existing subscribers). Only the gym's owner can buy or manage the gym plan.
 - `GET /api/voice-plan`: what the signed-in person gets. `POST /api/voice-plan { action: "checkout" | "portal", kind: "COACH" | "GYM" }`.
 - Checkout returns to `/trainer?voice=success` or `/gym-admin?voice=success`. A late payment keeps Claude until the paid month ends.
 

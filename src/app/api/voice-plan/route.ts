@@ -12,7 +12,7 @@ export const GET = route(async () => {
   return NextResponse.json(await voiceAccess(me));
 });
 
-/** POST { action: "checkout" | "portal", kind: "COACH" | "GYM" } — buy the AI part (S$10 a coach, S$30 a gym) or manage it. */
+/** POST { action: "checkout" | "portal", kind: "COACH" | "GYM" } — buy the AI part (S$10 a coach, S$10 a gym) or manage it. */
 export const POST = route(async (req) => {
   assertSameOrigin(req);
   const body = await readJson(req);

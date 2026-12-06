@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-/** GET — what the signed-in person has (AI trainer / AI assistant), why, the prices, and when it renews. */
+/** GET — what the signed-in person has (the AI trainer plan includes the AI assistant), why, the prices, and when it renews. */
 export const GET = route(async () => {
   const me = await requireUser(["CLIENT"], { skipBilling: true });
   return NextResponse.json({ plan: await aiPlanView(me) });
@@ -15,8 +15,8 @@ export const GET = route(async () => {
 
 /**
  * POST { action }
- *  checkout { plan: "TRAINER" | "ASSISTANT" | "BOTH" }  buy a plan (Stripe Checkout, charged today: no free trial) or, if they already
- *                                                       have one feature, move to the bundle. Answers { url } or { changed: true }.
+ *  checkout { plan: "TRAINER" }                         buy the AI trainer plan (Stripe Checkout, charged today: no free trial) or, if they
+ *                                                       still have an older plan, move to it. Answers { url } or { changed: true }.
  *  confirm { sessionId }                                back from Checkout: reads their own paid session from Stripe and unlocks the plan at
  *                                                       once (the webhook does the same a moment later). Answers { confirmed, plan }.
  *  portal                                               Stripe's page to change the card, see invoices or cancel. Answers { url }.
