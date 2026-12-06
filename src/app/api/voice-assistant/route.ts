@@ -207,6 +207,10 @@ async function clientCommand(me: UserRow, transcript: string): Promise<Answer> {
 
 async function coachCommand(me: UserRow, transcript: string, access: VoiceAccessView): Promise<Answer> {
   const cmd = parseVoiceCommand(transcript, new Date(), "trainer");
+  // Their own training (My training): start or finish their workout, log their weight, their progress, their last workout. Free, local,
+  // and only ever about the speaker's own data (the parser needs "my" or "own", so a client is never read as the coach).
+  const own = await ownCommand(me, cmd);
+  if (own) return own;
   const g = access.gym;
   const notAllowed = (what: "today" | "classes" | "performance" | "money") =>
     !g ? "That's for a gym's owner and admins. You aren't in a gym on CoachFlow." : what === "money" ? "Only the gym's owner can ask about the gym's money." : "Your gym role doesn't allow that. Ask the gym's owner.";

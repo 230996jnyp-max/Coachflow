@@ -26,7 +26,7 @@ function Chips({ options, value, onToggle }: { options: string[]; value: string[
 
 /** My diet and allergies, my calorie and macro targets (unless my coach set them), and the "18 or older" answer. */
 export function NutritionSettings({ settings, targets, onClose, onChanged }: { settings: DietaryProfile; targets: NutritionTargets | null; onClose: () => void; onChanged: () => void }) {
-  const { unit } = useViewer();
+  const { unit, isTrainer } = useViewer();
   const [diets, setDiets] = useState(settings.diets);
   const [allergies, setAllergies] = useState(settings.allergies);
   const [other, setOther] = useState(settings.other);
@@ -104,7 +104,7 @@ export function NutritionSettings({ settings, targets, onClose, onChanged }: { s
           <Chips options={Object.keys(DIETS)} value={diets} onToggle={toggle(diets, setDiets, "diets")} />
           <h3 className="pt-2 text-sm font-bold">Allergies</h3>
           <Chips options={Object.keys(ALLERGIES)} value={allergies} onToggle={toggle(allergies, setAllergies, "allergies")} />
-          <Field label="Anything else? (optional)" hint="Your coach can see this. The app warns you when a food you log probably conflicts with your diet or allergies. It can miss things, so always check labels.">
+          <Field label="Anything else? (optional)" hint={`${isTrainer ? "Only you can see this." : "Your coach can see this."} The app warns you when a food you log probably conflicts with your diet or allergies. It can miss things, so always check labels.`}>
             <Input value={other} onChange={(e) => setOther(e.target.value)} onBlur={saveOther} placeholder="e.g. no coriander, lactose intolerant" maxLength={200} />
           </Field>
         </section>

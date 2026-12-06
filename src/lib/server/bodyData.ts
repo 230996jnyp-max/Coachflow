@@ -131,7 +131,7 @@ export async function loadBody(me: UserRow, since?: Date): Promise<BodyPayload> 
   const [mIds, pIds, mRows, pRows] = await Promise.all([
     d.select({ id: bodyLogs.id }).from(bodyLogs).where(mine(bodyLogs.clientId)),
     d.select({ id: progressPhotos.id }).from(progressPhotos).where(mine(progressPhotos.clientId)),
-    d.select().from(bodyLogs).where(since ? and(mine(bodyLogs.clientId), gte(bodyLogs.updatedAt, since)) : mine(bodyLogs.clientId)).orderBy(desc(bodyLogs.date)).limit(6000),
+    d.select().from(bodyLogs).where(since ? and(mine(bodyLogs.clientId), gte(bodyLogs.updatedAt, since)) : mine(bodyLogs.clientId)).orderBy(desc(bodyLogs.date), desc(bodyLogs.updatedAt)).limit(6000),
     d
       .select({ id: progressPhotos.id, clientId: progressPhotos.clientId, date: progressPhotos.date, metaEnc: progressPhotos.metaEnc })
       .from(progressPhotos)

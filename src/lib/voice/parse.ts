@@ -219,6 +219,21 @@ export function parseVoiceCommand(raw: string, now = new Date(), role: VoiceRole
     return { intent: "unknown", text };
   }
 
+  // A coach's, owner's or gym admin's OWN training (My training). Checked first, and each one needs "my" or "own" so a client's weight or
+  // workout ("show Sarah's progress", "add Sarah's weight") can never be read as the coach's.
+  if (/\b(log|record|enter|add|save|note)\b.*\b(my|own)\b.*\bweight\b|\bi\s+weigh\b|\bi'?m\s+weighing\b|\bmy weight is\b/.test(lower)) {
+    const n = /(\d{1,3}(?:[.,]\d{1,2})?)\s*(kg|kgs|kilos?|kilograms?|lbs?|pounds?)?\b/.exec(lower);
+    if (!n) return { intent: "log-weight", text };
+    const num = Number(n[1].replace(",", "."));
+    const lbs = /^(lbs?|pounds?)$/.test(n[2] ?? "");
+    const kg = Math.round((lbs ? num / 2.20462 : num) * 10) / 10;
+    return kg >= 20 && kg <= 400 ? { intent: "log-weight", weightKg: kg, text } : { intent: "log-weight", weightBad: true, text };
+  }
+  if (/\b(finish|complete|end|done with|log)\b.*\b(my|own)\b.*\b(workout|training)\b/.test(lower)) return { intent: "finish-workout", text };
+  if (/\b(start|begin)\b.*\b(my|own)\b.*\b(workout|training)\b/.test(lower)) return { intent: "start-workout", text };
+  if (/\b(my|own)\s+(last|previous|latest|most recent)\s+(workout|training)\b|\bwhat did i (do|train|lift)\b/.test(lower)) return { intent: "last-workout", text };
+  if (/\bmy (own )?(progress|training stats)\b|\bhow am i doing\b|\bhow'?s my training\b|\bmy training (progress|this week)\b/.test(lower)) return { intent: "my-progress", text };
+
   // Gym owner / admin — checked first: these mention the gym or the team, and would otherwise read as a coach's own day.
   if (/\bhow much (money )?(did|have) (we|the gym) (take|taken|make|made|earn|earned|bring|brought)\b|\b(gym'?s? )?(revenue|takings|income|turnover)\b|\bhow much did we (take|make)\b/.test(lower)) {
     return { intent: "gym-money", text };
@@ -329,6 +344,10 @@ export const COACH_EXAMPLE_COMMANDS = [
   "Cancel Sarah's session",
   "Who hasn't paid this week?",
   "Who's running low on credits?",
+  // Their own training (My training)
+  "Start my workout",
+  "Log my weight 72.5",
+  "Show my progress",
 ];
 
 /** Gym owner / admin examples (only the ones their gym role allows are shown). */

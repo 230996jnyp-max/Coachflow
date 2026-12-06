@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Badge, Button, Card, Modal, Notice, PageHeader, Segmented } from "@/components/ui";
 import { diaryOutbox } from "@/lib/diaryOutbox";
 import { DAY_RE, dayAdd, daysBack, dietConflicts, DISCLAIMER, MEALS, sumMacros, weekSummary, type DietaryProfile, type FoodEntry, type MealType, type NutritionTargets } from "@/lib/nutrition";
+import { useViewer } from "@/lib/hooks";
 import { dayString, deleteEntry, saveEntry, saveSettings, useDiary } from "@/lib/nutritionClient";
 import { cn } from "@/lib/utils";
 import { AddFood } from "./AddFood";
@@ -39,6 +40,7 @@ export function Bar({ label, value, target, unit, tone = "accent" }: { label: st
 
 /** The first time: are you 18 or older? Under 18s keep the diary but get no calorie targets. */
 function AdultGate({ onDone }: { onDone: () => void }) {
+  const { isTrainer } = useViewer();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const choose = async (adult: boolean) => {
@@ -51,7 +53,7 @@ function AdultGate({ onDone }: { onDone: () => void }) {
   return (
     <Card className="mx-auto max-w-lg space-y-4 p-6">
       <h2 className="text-lg font-bold">Before you start</h2>
-      <p className="text-sm text-muted">Log what you eat by photo, words, search or barcode, and see your calories and macros. Your coach can see your diary and help you with it.</p>
+      <p className="text-sm text-muted">Log what you eat by photo, words, search or barcode, and see your calories and macros. {isTrainer ? "Only you can see your diary." : "Your coach can see your diary and help you with it."}</p>
       <p className="rounded-xl bg-field p-3 text-xs text-muted">{DISCLAIMER}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <div className="flex flex-col gap-2 sm:flex-row">

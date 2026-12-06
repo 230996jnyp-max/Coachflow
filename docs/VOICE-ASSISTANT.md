@@ -47,6 +47,18 @@ gym that already pays.
 | "Who's running low on credits?" | Clients with one credit or fewer left to book with |
 | "Book Sarah for Tuesday 6pm at Anytime Fitness" / "Move Sarah to Thursday 7pm" / "Cancel Sarah's session" | Read back first; changes only on **Confirm** |
 
+**A coach's own training** (coaches, the platform owner and gym admins; free, local, never Claude). It is the same data as My training
+(`/my-training`), private to them. Each phrase needs "my" or "own", so a client's weight or workout is never read as the coach's:
+
+| Say | Does |
+|---|---|
+| "Start my workout" / "Finish my workout" / "Log my workout" | Starts their own workout / finishes the one in progress. A live workout of a client is never theirs |
+| "Log my weight 72.5" (also "I weigh 73", "record my own weight 160 pounds") | A body-weight check-in on their own account, compared only with their own earlier ones |
+| "Show my progress" / "How am I doing?" | Their own week, streak, total workouts, latest workout and weight (never a client's) |
+| "What did I do last workout?" / "My last workout" | Their own most recent finished workout |
+
+"Add Sarah's weight 70" and "Show Sarah's progress" still mean the client, as before.
+
 **A gym's owner and admins**, each following the gym's roles and permissions:
 
 | Say | Needs | Does |
