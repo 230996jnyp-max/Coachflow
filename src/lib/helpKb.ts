@@ -229,15 +229,13 @@ export const HELP: HelpEntry[] = [
   {
     id: "ai-trainer",
     title: "AI trainer plans and prices",
-    aud: ["solo"],
-    keys: "ai trainer ai plan weekly plan program price cost subscription s$30 s$50 assistant buy upgrade subscribe how much",
+    keys: "ai trainer ai plan weekly plan program price cost subscription s$30 assistant buy upgrade subscribe how much",
     answer: "The AI trainer builds you a weekly plan and adjusts it as you train. It costs S$30 a month and includes the AI assistant (ask the voice assistant in your own words). You can cancel any time from the plan page.",
     links: [{ label: "AI trainer", href: "/ai-trainer" }],
   },
   {
     id: "solo-consult",
     title: "Talk to a coach by video (consult)",
-    aud: ["solo"],
     keys: "consult video call coach talk book coach online session s$50 one off advice call",
     answer: "A consult is a one-off video call with a coach, S$50. You pick a coach, choose a time, and get a written summary with recommended actions afterwards.",
     links: [{ label: "Consults", href: "/consult" }],
@@ -294,7 +292,6 @@ export const HELP: HelpEntry[] = [
   {
     id: "coach-billing",
     title: "My CoachFlow subscription and price",
-    aud: ["coach"],
     keys: "subscription billing price cost trial free trial how much monthly pay paywall paused stripe card invoice cancel manage subscription clients tier",
     answer: "Coaches get a 30-day free trial, then pay a monthly price that depends on how many active clients you have, starting at S$15 a month. You change your card or cancel from Settings through Stripe. If a trial or subscription ends, the app pauses but nothing is deleted: everything returns when you subscribe.",
     links: [{ label: "Settings", href: "/settings" }],
@@ -368,7 +365,6 @@ export const HELP: HelpEntry[] = [
   {
     id: "gym-billing",
     title: "Gym plan and price",
-    aud: ["gym", "owner"],
     keys: "gym plan gym price gym billing gym subscription s$100 flat price free month custom price large gym paused renew card",
     answer: "A gym gets a free first month, then pays one flat S$100 a month that covers every coach (up to 10 coaches). Larger gyms agree a price with us. The gym owner subscribes and manages the card in the Billing tab of the gym portal.",
     links: [{ label: "Gym billing", href: "/gym-admin" }],
