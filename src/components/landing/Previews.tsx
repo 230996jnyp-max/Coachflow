@@ -1,0 +1,422 @@
+"use client";
+
+import { Check, Sparkles, Timer, Trophy } from "lucide-react";
+import { motion } from "motion/react";
+import type { PreviewTab } from "./audiences";
+import { EASE } from "./ui";
+
+/** Sample screens for the hero window. Made-up people and numbers, laid out like the real app. */
+export function Preview({ id }: { id: PreviewTab }) {
+  switch (id) {
+    case "plan":
+      return <PlanPreview />;
+    case "log":
+      return <LogPreview />;
+    case "prs":
+      return <PrPreview />;
+    case "schedule":
+      return <SchedulePreview />;
+    case "book":
+      return <BookPreview />;
+    case "team":
+      return <TeamPreview />;
+    case "hours":
+      return <HoursPreview />;
+    case "classes":
+      return <ClassesPreview />;
+  }
+}
+
+const two = { display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" } as const;
+
+function Title({ head, sub, chip }: { head: string; sub?: string; chip?: React.ReactNode }) {
+  return (
+    <div className="lp-ui-title">
+      <div>
+        <b>{head}</b>
+        {sub && <span style={{ display: "block" }}>{sub}</span>}
+      </div>
+      {chip}
+    </div>
+  );
+}
+
+function PlanPreview() {
+  const days: [string, string, string, "done" | "today" | "next"][] = [
+    ["Mon", "Lower body strength", "Squat, Romanian deadlift, lunges · 45 min", "done"],
+    ["Wed", "Upper body + core", "Incline press, rows, plank · 45 min", "today"],
+    ["Fri", "Full body conditioning", "Kettlebell circuit, intervals · 30 min", "next"],
+  ];
+  return (
+    <div style={two}>
+      <div>
+        <Title
+          head="This week · AI trainer"
+          sub="Goal: build strength · 3 days · full gym"
+          chip={
+            <span className="lp-chip lp-chip-accent">
+              <Sparkles size={12} aria-hidden /> Week 4
+            </span>
+          }
+        />
+        {days.map(([d, w, ex, st], i) => (
+          <motion.div key={d} className="lp-row" initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25, ease: EASE, delay: 0.06 * i }}>
+            <span>
+              {w}
+              <small>
+                {d} · {ex}
+              </small>
+            </span>
+            {st === "done" ? <span className="lp-chip lp-chip-good">Done</span> : st === "today" ? <span className="lp-chip lp-chip-accent">Today</span> : <span className="lp-chip">Next</span>}
+          </motion.div>
+        ))}
+      </div>
+      <div>
+        <Title head="Why this plan" sub="From what you logged last week" />
+        <div className="lp-row">
+          <span>
+            You finished 3 of 3 sessions
+            <small>And nothing hurt</small>
+          </span>
+          <span className="lp-chip lp-chip-good">A little more</span>
+        </div>
+        <div className="lp-row">
+          <span>
+            Health check
+            <small>Nothing flagged · normal plan</small>
+          </span>
+          <span className="lp-check">
+            <Check size={13} aria-hidden />
+          </span>
+        </div>
+        <div className="lp-row">
+          <span>
+            Your knee note
+            <small>Jumps and deep lunges left out</small>
+          </span>
+          <span className="lp-chip">Filtered</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LogPreview() {
+  const rows: [number, string, string, string, boolean][] = [
+    [1, "30 × 10", "32.5", "10", true],
+    [2, "30 × 9", "32.5", "9", true],
+    [3, "30 × 8", "32.5", "8", false],
+  ];
+  return (
+    <div>
+      <Title
+        head="Upper body"
+        sub="Today · 4 exercises"
+        chip={
+          <span className="lp-chip lp-chip-accent">
+            <Timer size={13} aria-hidden /> Rest 1:30
+          </span>
+        }
+      />
+      <div style={two}>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Incline dumbbell press</div>
+          <table className="lp-table">
+            <thead>
+              <tr>
+                <th>Set</th>
+                <th>Previous</th>
+                <th>kg</th>
+                <th>Reps</th>
+                <th aria-label="Done" />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([n, prev, kg, reps, done]) => (
+                <tr key={n}>
+                  <td>{n}</td>
+                  <td className="lp-dim">{prev}</td>
+                  <td>{kg}</td>
+                  <td>{done ? reps : <span className="lp-dim">{reps}</span>}</td>
+                  <td>
+                    {done && (
+                      <span className="lp-check">
+                        <Check size={13} aria-hidden />
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Romanian deadlift</div>
+          <table className="lp-table">
+            <thead>
+              <tr>
+                <th>Set</th>
+                <th>Previous</th>
+                <th>kg</th>
+                <th>Reps</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td className="lp-dim">60 × 10</td>
+                <td>62.5</td>
+                <td>10</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td className="lp-dim">60 × 10</td>
+                <td>62.5</td>
+                <td className="lp-dim">10</td>
+              </tr>
+            </tbody>
+          </table>
+          <div className="lp-row" style={{ marginTop: 12 }}>
+            <span>
+              Session volume
+              <small>vs last week</small>
+            </span>
+            <span className="lp-chip lp-chip-good">+6%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PrPreview() {
+  const pts = [62, 64, 63, 67, 70, 69, 74, 78, 77, 82, 86, 92.5];
+  const max = 95;
+  const min = 55;
+  const w = 100 / (pts.length - 1);
+  const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${(i * w).toFixed(2)},${(40 - ((p - min) / (max - min)) * 40).toFixed(2)}`).join(" ");
+  return (
+    <div style={two}>
+      <div>
+        <Title head="Bench press" sub="Estimated 1RM · 12 weeks" chip={<span className="lp-chip lp-chip-good">+30.5 kg</span>} />
+        <svg viewBox="0 0 100 44" preserveAspectRatio="none" style={{ width: "100%", height: 150 }} aria-label="Estimated one-rep max rising from 62 to 92.5 kilograms" role="img">
+          <defs>
+            <linearGradient id="lp-area" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="#3b82f6" stopOpacity="0.35" />
+              <stop offset="1" stopColor="#3b82f6" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={`${d} L100,44 L0,44 Z`} fill="url(#lp-area)" />
+          <motion.path d={d} fill="none" stroke="#38bdf8" strokeWidth="1.2" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: EASE }} />
+        </svg>
+      </div>
+      <div>
+        <Title head="Personal records" sub="This month" />
+        {[
+          ["Bench press", "est. 1RM 92.5 kg"],
+          ["Back squat", "5 × 120 kg"],
+          ["5 km run", "24:10"],
+        ].map(([name, val]) => (
+          <div className="lp-row" key={name}>
+            <span>
+              {name}
+              <small>{val}</small>
+            </span>
+            <Trophy size={16} color="#fbbf24" aria-label="Personal record" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SchedulePreview() {
+  return (
+    <div>
+      <Title head="Tuesday" sub="3 sessions · 1 class" chip={<span className="lp-chip">Week view</span>} />
+      <div className="lp-slot">
+        <time>07:00</time>
+        <div className="lp-block lp-block-blue">
+          PT · Sarah T.<small>Anytime Fitness Sengkang · 6 credits left</small>
+        </div>
+      </div>
+      <div className="lp-slot">
+        <time>08:00</time>
+        <div className="lp-block lp-block-blue">
+          PT · Ben L.<small>Same gym, back to back</small>
+        </div>
+      </div>
+      <div className="lp-slot">
+        <time>09:00</time>
+        <div className="lp-block lp-block-travel">
+          🚗 Travel time kept free<small style={{ color: "inherit", opacity: 0.8 }}>Sengkang → Tampines, worked out from the map</small>
+        </div>
+      </div>
+      <div className="lp-slot">
+        <time>09:45</time>
+        <div className="lp-block">
+          Group HIIT · Tampines
+          <small>8 of 10 spots taken · 2 on the waitlist</small>
+          <div className="lp-bar" style={{ marginTop: 6 }}>
+            <i style={{ width: "80%" }} />
+          </div>
+        </div>
+      </div>
+      <div className="lp-slot">
+        <time>18:00</time>
+        <div className="lp-block lp-block-open">Open · clients can book this</div>
+      </div>
+    </div>
+  );
+}
+
+function BookPreview() {
+  const slots = ["Mon 7:00", "Mon 18:00", "Tue 7:00", "Wed 19:00", "Thu 7:00", "Sat 9:00"];
+  return (
+    <div style={two}>
+      <div>
+        <Title head="Book with Coach Aisha" sub="Open times this week" chip={<span className="lp-chip lp-chip-good">5 sessions left</span>} />
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+          {slots.map((t, i) => (
+            <div key={t} className={`lp-block ${i === 3 ? "lp-block-blue" : ""}`} style={{ textAlign: "center" }}>
+              {t}
+              <small>{i === 3 ? "Booked" : "Open"}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <Title head="Coming up" />
+        <div className="lp-row">
+          <span>
+            PT with Aisha
+            <small>Wed 19:00 · Anytime Fitness Sengkang</small>
+          </span>
+          <span className="lp-chip lp-chip-accent">Booked</span>
+        </div>
+        <div className="lp-row">
+          <span>
+            Group HIIT
+            <small>Sat 9:00 · 3 class credits left</small>
+          </span>
+          <span className="lp-chip">7 of 10 spots</span>
+        </div>
+        <div className="lp-row">
+          <span>
+            From your coach
+            <small>Upper body · set for today</small>
+          </span>
+          <span className="lp-chip lp-chip-good">Start</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TeamPreview() {
+  const rows: [string, string, string, string][] = [
+    ["07:00", "Aisha", "PT · Sarah", "blue"],
+    ["07:00", "Marcus", "Group HIIT · 9 of 12", "plain"],
+    ["08:00", "Wei Ling", "PT · Daniel", "blue"],
+    ["09:00", "Aisha", "Cover needed", "warn"],
+    ["18:30", "Daniel", "Boxing class · 14 of 16", "plain"],
+  ];
+  return (
+    <div>
+      <Title head="Northside Strength · Today" sub="4 coaches · 2 classes" chip={<span className="lp-chip">Gym code 302 118</span>} />
+      {rows.map(([t, coach, what, tone], i) => (
+        <div className="lp-slot" key={i}>
+          <time>{t}</time>
+          <div className={`lp-block ${tone === "blue" ? "lp-block-blue" : tone === "warn" ? "lp-block-travel" : ""}`}>
+            {what}
+            <small style={tone === "warn" ? { color: "inherit", opacity: 0.8 } : undefined}>{coach}</small>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function HoursPreview() {
+  return (
+    <div>
+      <Title head="Hours this month" sub="Sessions and classes with attendance marked" chip={<span className="lp-chip lp-chip-good">Download CSV</span>} />
+      <table className="lp-table">
+        <thead>
+          <tr>
+            <th>Coach</th>
+            <th>Sessions</th>
+            <th>Classes</th>
+            <th>Hours</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            ["Aisha", 42, 6, "48"],
+            ["Marcus", 37, 9, "46"],
+            ["Wei Ling", 29, 4, "33"],
+            ["Daniel", 18, 8, "26"],
+          ].map(([n, s, c, h]) => (
+            <tr key={n as string}>
+              <td>{n}</td>
+              <td>{s}</td>
+              <td>{c}</td>
+              <td>{h}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ClassesPreview() {
+  const rows: [string, number][] = [
+    ["Group HIIT · Tue 7:00", 92],
+    ["Boxing · Thu 18:30", 88],
+    ["Mobility · Sat 9:00", 64],
+    ["Spin · Wed 12:30", 41],
+  ];
+  return (
+    <div style={two}>
+      <div>
+        <Title head="Class fill · last 30 days" sub="Average spots taken" chip={<span className="lp-chip lp-chip-accent">71% overall</span>} />
+        {rows.map(([n, p], i) => (
+          <div key={n} style={{ marginBottom: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 6 }}>
+              <span>{n}</span>
+              <span style={{ color: "var(--lp-muted)" }}>{p}%</span>
+            </div>
+            <div className="lp-bar">
+              <motion.i initial={{ width: 0 }} animate={{ width: `${p}%` }} transition={{ duration: 0.6, ease: EASE, delay: 0.08 * i }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <div>
+        <Title head="Good to know" />
+        <div className="lp-row">
+          <span>
+            Waitlist joins
+            <small>People who wanted a full class</small>
+          </span>
+          <span className="lp-chip">23</span>
+        </div>
+        <div className="lp-row">
+          <span>
+            No-shows
+            <small>Across all classes</small>
+          </span>
+          <span className="lp-chip lp-chip-warn">6%</span>
+        </div>
+        <div className="lp-row">
+          <span>
+            Full classes
+            <small>Every spot taken</small>
+          </span>
+          <span className="lp-chip lp-chip-good">11</span>
+        </div>
+      </div>
+    </div>
+  );
+}

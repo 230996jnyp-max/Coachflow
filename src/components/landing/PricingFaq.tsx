@@ -6,23 +6,27 @@ import Link from "next/link";
 import { useState } from "react";
 import { AI_PLAN_CENTS } from "@/lib/aiPlan";
 import { TIERS, TRIAL_DAYS, tierFor } from "@/lib/billing";
-import { CONSULT_PRICE_CENTS } from "@/lib/consults";
 import { GYM_GRACE_DAYS, GYM_PRICE_CENTS, GYM_SMALL_MAX_COACHES } from "@/lib/gymBilling";
 import { VOICE_PLAN_CENTS } from "@/lib/voicePlan";
+import { COPY, type Aud } from "./audiences";
 import { EASE, Reveal, SectionHead, SPRING, SpotCard } from "./ui";
 
-type Who = "solo" | "coach" | "gym";
+type Who = Aud;
 const dollars = (cents: number) => `S$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}`;
 
 const WHO: { id: Who; label: string }[] = [
   { id: "solo", label: "Training solo" },
+  { id: "client", label: "Clients" },
   { id: "coach", label: "Coaches" },
   { id: "gym", label: "Gyms" },
 ];
 
 /** What it costs. Every number comes from the same rules the billing code charges with, so this can't drift. */
-export function Pricing() {
-  const [who, setWho] = useState<Who>("coach");
+export function Pricing({ aud }: { aud: Aud }) {
+  const [picked, setPicked] = useState<{ for: Aud; who: Who } | null>(null);
+  // Opens on the visitor's own version; resets when they switch version at the top.
+  const who = picked && picked.for === aud ? picked.who : aud;
+  const setWho = (w: Who) => setPicked({ for: aud, who: w });
   return (
     <section className="lp-section" id="pricing" aria-labelledby="lp-price" style={{ paddingBottom: 40 }}>
       <div className="lp-wrap">
@@ -40,7 +44,7 @@ export function Pricing() {
         <div id="lp-price-panel" role="tabpanel" aria-labelledby={`lp-price-${who}`}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={who} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.22, ease: EASE }}>
-              {who === "coach" ? <CoachPrice /> : who === "gym" ? <GymPrice /> : <SoloPrice />}
+              {who === "coach" ? <CoachPrice /> : who === "gym" ? <GymPrice /> : who === "client" ? <ClientPrice /> : <SoloPrice />}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -153,8 +157,9 @@ function SoloPrice() {
       </SpotCard>
       <List
         items={[
-          `AI trainer, optional: ${dollars(AI_PLAN_CENTS.TRAINER)} a month, with the AI assistant included. No free trial, cancel any time`,
-          `Video consult with a coach, when you want one: ${dollars(CONSULT_PRICE_CENTS)} for an hour`,
+          `The AI trainer, optional: ${dollars(AI_PLAN_CENTS.TRAINER)} a month. A new plan every week that adapts to what you log`,
+          "The AI assistant is included with it: ask in your own words",
+          "No free trial, no lock-in: cancel any time",
           "Got a coach? Add their code and your history comes with you",
         ]}
       />
@@ -162,29 +167,34 @@ function SoloPrice() {
   );
 }
 
+function ClientPrice() {
+  return (
+    <div className="lp-price">
+      <SpotCard className="lp-price-main">
+        <span style={{ color: "var(--lp-muted)", fontSize: 14 }}>A coach&apos;s client</span>
+        <div className="lp-price-big">
+          Free<small>for you</small>
+        </div>
+        <p className="lp-foot-note">Your coach&apos;s subscription covers you. Your coach sets their own packages and prices for the coaching itself.</p>
+        <Link href="/signup?role=client" className="lp-btn lp-btn-primary" style={{ marginTop: 20 }}>
+          Join with your coach&apos;s code
+        </Link>
+      </SpotCard>
+      <List items={["Book sessions and classes with your coach", "Follow the workouts your coach sets and log every set", "See your sessions and class credits left", "Track your progress, records and food"]} />
+    </div>
+  );
+}
+
 /* ---------------- FAQ ---------------- */
 
-const FAQ: { q: string; a: string }[] = [
-  { q: "Do I need a coach to use it?", a: "No. You can train on your own for free and add a coach later with their six-digit code. Your history comes with you." },
-  {
-    q: "What does it cost?",
-    a: `Training on your own is free; the AI trainer is an optional ${dollars(AI_PLAN_CENTS.TRAINER)} a month. Coaches pay by how many active clients they have and gyms pay one flat price, both with ${TRIAL_DAYS} days free and no card. A coach's clients never pay CoachFlow.`,
-  },
-  { q: "Do I install anything?", a: "No. It runs in your browser, and you can add it to your phone's home screen like an app." },
-  { q: "Can coaches run groups?", a: "Yes. Group classes have spots, waitlists and attendance, next to one-to-one sessions, and clients can hold group class credits." },
-  { q: "Who can see my data?", a: "You, and the coach you accept. A coach never sees another coach's clients, and client profiles are encrypted." },
-  { q: "Who pays at a gym, the gym or the coaches?", a: "The gym. One flat price covers every coach and your gym's admins, so coaches never pay their own subscription." },
-  { q: "How do coaches join my gym?", a: "They type your six-digit gym code, and you approve them. A coach can belong to one gym at a time, and they keep their clients if they leave." },
-  { q: "Can a gym read its coaches' client chats?", a: "No. Chats, notes and health forms stay between a coach and their client. The gym sees the schedule (a client's first name only), hours and the numbers." },
-];
-
-export function Faq() {
+export function Faq({ aud }: { aud: Aud }) {
+  const items = COPY[aud].faq;
   return (
     <section className="lp-section" id="faq" aria-labelledby="lp-faq" style={{ paddingTop: 40 }}>
       <div className="lp-wrap">
         <SectionHead id="lp-faq" eyebrow="Questions" title="Good to know." />
-        <div className="lp-faq">
-          {FAQ.map((f, i) => (
+        <div className="lp-faq" key={aud}>
+          {items.map((f, i) => (
             <Reveal key={f.q} delay={Math.min(i, 4) * 0.03}>
               <details>
                 <summary>

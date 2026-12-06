@@ -464,9 +464,10 @@
 /* small UI parts used inside previews and widgets */
 .lp-ui-title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   margin-bottom: 14px;
 }
 .lp-ui-title b {
@@ -1238,6 +1239,284 @@
 }
 .lp-footer a:hover {
   color: var(--lp-ink);
+}
+
+/* ---------------- audience switcher (top of the hero) ---------------- */
+.lp-hero .lp-aud {
+  margin-top: 0;
+}
+@media (max-width: 600px) {
+  .lp-hero .lp-aud {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    border-radius: 18px;
+  }
+  .lp-hero .lp-aud .lp-tab {
+    border-radius: 14px;
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+  .lp-hero .lp-aud .lp-tab-pill {
+    border-radius: 14px;
+  }
+}
+
+/* ---------------- AI trainer builder (solo) ---------------- */
+.lp-builder {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+@media (min-width: 900px) {
+  .lp-builder {
+    grid-template-columns: 0.9fr 1.3fr;
+  }
+}
+.lp-builder-in,
+.lp-builder-out {
+  padding: 24px;
+}
+.lp-builder-in {
+  display: flex;
+  flex-direction: column;
+}
+.lp-builder-out {
+  position: relative;
+  min-height: 360px;
+}
+.lp-chip-on {
+  position: absolute;
+  inset: -1px;
+  border-radius: 10px;
+  border: 1px solid rgba(59, 130, 246, 0.6);
+  background: rgba(59, 130, 246, 0.16);
+}
+.lp-builder-in .lp-mini[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+}
+.lp-toggle {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  align-items: center;
+  margin: 4px 0 16px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.lp-toggle small {
+  display: block;
+  color: var(--lp-muted);
+  font-size: 12px;
+}
+.lp-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.lp-toggle-ui {
+  position: relative;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--lp-line-2);
+  transition: background-color 180ms var(--lp-ease);
+}
+.lp-toggle-ui::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 220ms var(--lp-ease);
+}
+.lp-toggle input:checked + .lp-toggle-ui {
+  background: var(--lp-warn);
+}
+.lp-toggle input:checked + .lp-toggle-ui::after {
+  transform: translateX(16px);
+}
+.lp-toggle input:focus-visible + .lp-toggle-ui {
+  outline: 2px solid var(--lp-accent-2);
+  outline-offset: 2px;
+}
+.lp-week {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.lp-day {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-bg-2);
+}
+.lp-day-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.lp-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.lp-day li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--lp-ink-2);
+}
+.lp-day li .lp-dim,
+.lp-dim {
+  color: var(--lp-faint);
+  white-space: nowrap;
+}
+.lp-safety {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.lp-safety-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 18px;
+}
+.lp-safety-card b {
+  font-size: 15px;
+}
+.lp-safety-card small {
+  color: var(--lp-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.lp-safety-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--lp-line);
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--lp-accent-2);
+}
+
+/* ---------------- client + gym widgets ---------------- */
+.lp-slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.lp-slot-btn {
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 160ms var(--lp-ease),
+    transform 160ms var(--lp-ease);
+}
+.lp-slot-btn:hover {
+  border-color: var(--lp-line-2);
+}
+.lp-slot-btn:active {
+  transform: scale(0.97);
+}
+.lp-macros {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.lp-macros > div:first-child {
+  grid-row: span 3;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 6px solid rgba(59, 130, 246, 0.35);
+  text-align: center;
+}
+.lp-macros > div:first-child b {
+  display: block;
+  font-size: 22px;
+  line-height: 1;
+}
+.lp-macros > div:first-child span {
+  display: block;
+  color: var(--lp-muted);
+  font-size: 11px;
+}
+.lp-perms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.lp-perms li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+.lp-check-off {
+  background: transparent;
+  border: 1px solid var(--lp-line-2);
+}
+
+/* ---------------- "also for" cards ---------------- */
+.lp-everyone {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+@media (min-width: 900px) {
+  .lp-everyone {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.lp-everyone-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 24px;
+  text-align: left;
+  cursor: pointer;
+}
+.lp-everyone-card b {
+  font-size: 18px;
+}
+.lp-everyone-card small {
+  color: var(--lp-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.lp-everyone-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  color: var(--lp-accent-2);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 /* anchors land below the sticky nav */

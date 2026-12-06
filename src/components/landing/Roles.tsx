@@ -1,23 +1,17 @@
 "use client";
 
-import { Building2, CalendarCheck, Camera, ClipboardPaste, Clock3, Dumbbell, Eye, Hash, Layers, Library, Palette, Sparkles, Timer, Users } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowRight, Building2, CalendarCheck, Camera, ClipboardPaste, Clock3, Dumbbell, Eye, Hash, Layers, Library, Palette, Sparkles, Timer, Users } from "lucide-react";
+import { motion } from "motion/react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { EASE, SectionHead, SPRING, SpotCard } from "./ui";
+import type { ReactNode } from "react";
+import { AUDS, COPY as AUD_COPY, type Aud } from "./audiences";
+import { EASE, Reveal, SectionHead, SpotCard } from "./ui";
 
-type Role = "coach" | "gym" | "client" | "solo";
-
-const ROLES: { id: Role; label: string }[] = [
-  { id: "coach", label: "Coaches" },
-  { id: "gym", label: "Gyms & academies" },
-  { id: "client", label: "Clients" },
-  { id: "solo", label: "Training solo" },
-];
+type Role = Aud;
 
 const COPY: Record<Role, { title: string; lede: string; signup: string; cta: string; points: { icon: ReactNode; head: string; body: string }[] }> = {
   coach: {
-    title: "Coach more. Chase less.",
+    title: "Everything a personal trainer needs, in one place.",
     lede: "Clients, classes, bookings and payments in one place, and you see exactly what each client logs.",
     signup: "/signup?role=coach",
     cta: "Start your 30 free days",
@@ -29,7 +23,7 @@ const COPY: Record<Role, { title: string; lede: string; signup: string; cta: str
     ],
   },
   gym: {
-    title: "Run your gym. Know your numbers.",
+    title: "Your team, your schedule, your numbers.",
     lede: "Your coaches, classes and figures in one place. One flat price covers the whole team.",
     signup: "/signup?role=gym",
     cta: "Set up your gym free",
@@ -66,53 +60,70 @@ const COPY: Record<Role, { title: string; lede: string; signup: string; cta: str
   },
 };
 
-export function Roles() {
-  const [role, setRole] = useState<Role>("coach");
+const EYEBROW: Record<Role, string> = { coach: "For coaches", gym: "For gyms and academies", client: "For clients", solo: "For training solo" };
+
+/** The spotlight for coaches, gyms and clients: what they get, next to a sample of their screen. (Solo has the AI trainer builder.) */
+export function RoleSpotlight({ role }: { role: Role }) {
   const c = COPY[role];
   return (
-    <section className="lp-section" id="who" aria-labelledby="lp-who">
+    <section className="lp-section" id="spotlight" aria-labelledby="lp-who">
       <div className="lp-wrap">
-        <SectionHead id="lp-who" eyebrow="Who it's for" title="Built for every way you train." sub="One app, four ways in. Pick yours and see what changes." center />
-        <div style={{ textAlign: "center" }}>
-          <div className="lp-seg" role="tablist" aria-label="Who are you?">
-            {ROLES.map((r) => (
-              <button key={r.id} type="button" role="tab" aria-selected={role === r.id} aria-controls="lp-role-panel" id={`lp-role-${r.id}`} className="lp-tab" onClick={() => setRole(r.id)}>
-                {role === r.id && <motion.span layoutId="lp-role-pill" className="lp-tab-pill" transition={SPRING} />}
-                {r.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="lp-roles" id="lp-role-panel" role="tabpanel" aria-labelledby={`lp-role-${role}`}>
+        <SectionHead id="lp-who" eyebrow={EYEBROW[role]} title={c.title} sub={c.lede} />
+        <div className="lp-roles">
           <SpotCard className="lp-roles-copy">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={role} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 10 }} transition={{ duration: 0.22, ease: EASE }}>
-                <h3>{c.title}</h3>
-                <p>{c.lede}</p>
-                <ul className="lp-points">
-                  {c.points.map((p, i) => (
-                    <motion.li key={p.head} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE, delay: 0.04 * i }}>
-                      <span aria-hidden>{p.icon}</span>
-                      <span>
-                        <b>{p.head}</b>
-                        <small>{p.body}</small>
-                      </span>
-                    </motion.li>
-                  ))}
-                </ul>
-                <Link href={c.signup} className="lp-btn lp-btn-primary" style={{ marginTop: 24 }}>
-                  {c.cta}
-                </Link>
-              </motion.div>
-            </AnimatePresence>
+            <ul className="lp-points">
+              {c.points.map((p, i) => (
+                <motion.li key={p.head} initial={{ opacity: 0, y: 8 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 0.3, ease: EASE, delay: 0.05 * i }}>
+                  <span aria-hidden>{p.icon}</span>
+                  <span>
+                    <b>{p.head}</b>
+                    <small>{p.body}</small>
+                  </span>
+                </motion.li>
+              ))}
+            </ul>
+            <Link href={c.signup} className="lp-btn lp-btn-primary" style={{ marginTop: 24 }}>
+              {c.cta}
+            </Link>
           </SpotCard>
-          <SpotCard className="lp-roles-shot" aria-hidden>
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={role} initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.98 }} transition={{ duration: 0.22, ease: EASE }}>
-                <RoleShot role={role} />
-              </motion.div>
-            </AnimatePresence>
-          </SpotCard>
+          <Reveal>
+            <SpotCard className="lp-roles-shot" aria-hidden style={{ height: "100%" }}>
+              <RoleShot role={role} />
+            </SpotCard>
+          </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Near the bottom: the other three ways in, each switching the whole page to that version. */
+export function Everyone({ aud, onAud }: { aud: Aud; onAud: (a: Aud) => void }) {
+  const others = AUDS.filter((a) => a !== aud);
+  return (
+    <section className="lp-section" aria-labelledby="lp-everyone" style={{ paddingTop: 40 }}>
+      <div className="lp-wrap">
+        <SectionHead id="lp-everyone" eyebrow="Who it's for" title="One app for everyone around your training." center />
+        <div className="lp-everyone">
+          {others.map((a, i) => (
+            <Reveal key={a} delay={i * 0.06}>
+              <SpotCard
+                as="button"
+                type="button"
+                className="lp-everyone-card"
+                onClick={() => {
+                  onAud(a);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <b>{AUD_COPY[a].card.title}</b>
+                <small>{AUD_COPY[a].card.body}</small>
+                <span className="lp-everyone-go">
+                  See CoachFlow for you <ArrowRight size={14} aria-hidden />
+                </span>
+              </SpotCard>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>

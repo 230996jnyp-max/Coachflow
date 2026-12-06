@@ -3,37 +3,38 @@
 import { ArrowDown, Building2, Check, RotateCcw, Trophy, User, Users } from "lucide-react";
 import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import type { Aud } from "./audiences";
+import { AdaptCard, AssistantCard, BookCard, ClassFillCard, CoachPerfCard, CreditsCard, FoodCard, GymRolesCard, HoursCard, HurtsCard, RestCard, TeamCard } from "./BentoMore";
 import { EASE, Reveal, Sample, SectionHead, SPRING, SpotCard } from "./ui";
 
-export function Bento() {
+const HEAD: Record<Aud, { title: string; sub: string }> = {
+  solo: { title: "Everything you need to train on your own.", sub: "Every card is a small working sample of the real app. Click around: nothing is saved." },
+  client: { title: "Your training, between sessions too.", sub: "Every card is a small working sample of the real app. Click around: nothing is saved." },
+  coach: { title: "Try it right here.", sub: "Every card is a small working sample of the real app. Click around: nothing is saved." },
+  gym: { title: "Your whole gym, at a glance.", sub: "Every card is a small working sample of the real app. Click around: nothing is saved." },
+};
+
+/** Six cards per audience, in the order wide, narrow, narrow, wide, narrow, wide (single column on phones). */
+const CARDS: Record<Aud, (() => React.ReactNode)[]> = {
+  solo: [() => <AdaptCard />, () => <HurtsCard />, () => <AssistantCard />, () => <FoodCard />, () => <PrCard />, () => <SportsCard />],
+  client: [() => <BookCard />, () => <CreditsCard />, () => <RestCard />, () => <CodesCard variant="client" />, () => <PrCard />, () => <SportsCard />],
+  coach: [() => <NotesCard />, () => <AttendanceCard />, () => <BufferCard />, () => <SportsCard />, () => <PrCard />, () => <CodesCard variant="coach" />],
+  gym: [() => <CodesCard variant="gym" />, () => <HoursCard />, () => <ClassFillCard />, () => <TeamCard />, () => <CoachPerfCard />, () => <GymRolesCard />],
+};
+const WIDE = [true, false, false, true, false, true];
+
+export function Bento({ aud }: { aud: Aud }) {
+  const h = HEAD[aud];
   return (
     <section className="lp-section" id="features" aria-labelledby="lp-feat">
       <div className="lp-wrap">
-        <SectionHead
-          id="lp-feat"
-          eyebrow="Features"
-          title="Try it right here."
-          sub="Every card below is a small working sample of the real app. Click around: nothing is saved."
-        />
-        <div className="lp-bento">
-          <Reveal className="lp-wide">
-            <NotesCard />
-          </Reveal>
-          <Reveal delay={0.05}>
-            <AttendanceCard />
-          </Reveal>
-          <Reveal>
-            <BufferCard />
-          </Reveal>
-          <Reveal className="lp-wide" delay={0.05}>
-            <SportsCard />
-          </Reveal>
-          <Reveal>
-            <PrCard />
-          </Reveal>
-          <Reveal className="lp-wide" delay={0.05}>
-            <CodesCard />
-          </Reveal>
+        <SectionHead id="lp-feat" eyebrow="Features" title={h.title} sub={h.sub} />
+        <div className="lp-bento" key={aud}>
+          {CARDS[aud].map((Card, i) => (
+            <Reveal key={i} className={WIDE[i] ? "lp-wide" : undefined} delay={i % 2 ? 0.05 : 0}>
+              <Card />
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>
@@ -345,8 +346,15 @@ function PrCard() {
 
 /* ---------------- 6. six-digit codes ---------------- */
 
-function CodesCard() {
-  const code = "849201".split("");
+const CODE_COPY: Record<"coach" | "gym" | "client", { title: string; body: string; nodes: [string, string, string] }> = {
+  coach: { title: "Linked in seconds with 6-digit codes.", body: "Coaches join a gym with the gym's code. Clients join their coach with the coach's code. No invites to chase.", nodes: ["Gym", "Coaches", "Clients"] },
+  gym: { title: "Your coaches join with your gym code.", body: "Share one six-digit code. Coaches type it, you approve them, and their schedules and clients' first names come into your view.", nodes: ["Your gym", "Coaches", "Their clients"] },
+  client: { title: "Join your coach with their code.", body: "Your coach gives you a six-digit code. Type it when you sign up and you're linked: their workouts, your bookings, one place.", nodes: ["Your coach", "Code", "You"] },
+};
+
+function CodesCard({ variant }: { variant: "coach" | "gym" | "client" }) {
+  const cc = CODE_COPY[variant];
+  const code = (variant === "gym" ? "302118" : "849201").split("");
   const reduce = useReducedMotion();
   const [shown, setShown] = useState(reduce ? 6 : 0);
   const [replay, setReplay] = useState(0);
@@ -365,8 +373,8 @@ function CodesCard() {
   const linked = shown >= 6;
   return (
     <SpotCard className="lp-card">
-      <h3>Linked in seconds with 6-digit codes.</h3>
-      <p>Coaches join a gym with the gym&apos;s code. Clients join their coach with the coach&apos;s code. No invites to chase.</p>
+      <h3>{cc.title}</h3>
+      <p>{cc.body}</p>
       <div className="lp-widget">
         <Sample />
         <div className="lp-code" ref={box} aria-label={`Code ${code.join(" ")}`}>
@@ -381,21 +389,21 @@ function CodesCard() {
             <b>
               <Building2 size={18} />
             </b>
-            Gym
+            {cc.nodes[0]}
           </div>
           <span className="lp-link">{linked && <i />}</span>
           <div className="lp-node">
             <b>
               <User size={18} />
             </b>
-            Coaches
+            {cc.nodes[1]}
           </div>
           <span className="lp-link">{linked && <i style={{ animationDelay: "0.6s" }} />}</span>
           <div className="lp-node">
             <b>
               <Users size={18} />
             </b>
-            Clients
+            {cc.nodes[2]}
           </div>
         </div>
         <div style={{ display: "flex", justifyContent: "center", marginTop: 14 }}>
