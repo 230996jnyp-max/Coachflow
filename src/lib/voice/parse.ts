@@ -75,7 +75,8 @@ const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "frida
 function sgToday(): Date {
   // Asia/Singapore wall-clock date, as a UTC date at midnight SGT.
   const now = new Date();
-  const sg = new Date(now.getTime() + (480 + now.getTimezoneOffset()) * 60000);
+  // Singapore is UTC+8 with no daylight saving. (Don't use the machine's own offset: on a computer set to Singapore time it cancelled out.)
+  const sg = new Date(now.getTime() + 480 * 60000);
   return new Date(Date.UTC(sg.getUTCFullYear(), sg.getUTCMonth(), sg.getUTCDate()));
 }
 

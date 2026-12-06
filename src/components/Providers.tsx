@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { HelpChat } from "@/components/help/HelpChat";
+import { Flow } from "@/components/flow/Flow";
 import { IdleGuard } from "@/components/IdleGuard";
 import { initStore, saveThemePreference } from "@/lib/store";
 import { useCurrentUser } from "@/lib/store";
@@ -43,7 +43,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <IdleGuard />
       <ThemeSync />
       {children}
-      <HelpChat />
+      <Flow />
     </>
   );
 }

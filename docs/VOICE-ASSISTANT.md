@@ -1,14 +1,47 @@
-# Voice assistant
+# Voice assistant (Flow)
 
-A mic button and typed box for everyone. It answers from what the signed-in person may already see in the app. What the local parser knows
-is free and uses no AI. Anything else ("ask in your own words") goes to Claude, only for people who pay for it.
+**Flow** is CoachFlow's one assistant: the help chat and the voice assistant in the same place. Type it or say it. How-to questions
+("how do I add a client?") get the help chat's answer from our own help notes, with links. Commands and questions about your own data ("who's
+next?", "log my weight 72.5", "book Sarah for Tuesday 6pm") are answered by the voice assistant. It answers from what the signed-in person
+may already see in the app. What the local parser knows is free and uses no AI. Anything else ("ask in your own words") goes to Claude, only
+for people who pay for it.
 
-| Who | Where | Free commands | Asking in your own words (Claude) |
+## How people reach Flow
+
+| Where | What they see |
+|---|---|
+| **Phone** (below the `md` breakpoint), signed in | A round mic button, bottom right above the nav bar. **Tap** = talk now (a small sheet shows what it heard and the answer, with Talk again / Type). **Hold** = the full-screen typed chat. |
+| **Computer**, signed in | The Flow bubble opens the chat. The chat has a mic next to the input, a speaker toggle (read answers aloud when you spoke) and an ear toggle for Hey Flow. |
+| Workout logger and gym-floor screens (`/workout/<id>`, `/floor/...`) | A **small mic only** (no bubble), also hands-free with Hey Flow. |
+| Client pay links and Messages (`/pay/`, `/messages`) | Nothing (a floating button would cover the controls). |
+| Not signed in | The chat bubble only (help answers; no mic, no commands). |
+
+The old Voice assistant cards on the dashboards and home screens were removed: Flow is the only entry point.
+
+**Hey Flow** is opt-in (off by default, remembered on that device, with a notice the first time). It uses the **browser's own speech
+recognition** (`useWakeWord` in `src/components/flow/speech.ts`): it listens only while CoachFlow is open and in front, pauses while Flow is
+listening to a command, working or speaking, and restarts itself because browsers end a session every minute or so. "Hey Flow, who's next?"
+in one breath runs the command; "Hey Flow" alone plays a chime and listens for the command (Whisper). It does not work with the screen
+locked or the app closed (a website can't), is not offered on iPhone/iPad (continuous recognition is unreliable there) or to under-18s, and
+needs Chrome (desktop or Android). In Chrome that audio goes to Google's speech service; CoachFlow receives and keeps none of it until the
+phrase is heard (the privacy page says so).
+
+**Which answer?** The screen decides, in this order (`src/lib/flowRules.ts`):
+1. Signed in and it does not look like a how-to question (`looksLikeHowTo`: "how do I…", "where is the…", "can I…", "what's the price…") →
+   `POST /api/voice-assistant { transcript, mode: "flow" }`. Commands and data questions are answered; for someone with Claude, anything else
+   goes to Claude; otherwise the reply is `{ pass: true }` (never "I didn't catch that").
+2. Everything else → `POST /api/help-chat` (open to everyone).
+What was said to the voice assistant is **never sent to the help chat or kept for a reload** (it can contain clients' names): only the help
+chat's own messages are remembered (per tab) or sent on. Signing out or switching account clears the chat.
+
+Booking, moving and cancelling are read back with Confirm and Cancel buttons and only ever happen by **tapping Confirm** (not by saying yes).
+
+| Who | Reaches Flow by | Free commands | Asking in your own words (Claude) |
 |---|---|---|---|
-| Someone training on their own | Home (`PersonalHome`) | Their own workouts, progress, weight | **AI trainer plan**: S$30 a month, which includes asking in your own words (the old S$30 assistant plan and S$50 bundle are no longer sold; people who bought them keep them until they cancel) |
-| A coach | Dashboard (`/trainer`) | Their day, clients, payments and credits, booking / moving / cancelling | **S$10 a month** for the coach, or included in their gym's plan |
-| A gym's owner and admins | Gym portal overview (`/gym-admin`), plus their coach dashboard | The coach commands, plus the gym commands their role allows | **S$10 a month for the whole gym** (was S$30; gyms already subscribed stay on their S$30 price until they cancel and re-subscribe): owner, admins and every coach |
-| A coach's client | Home (`/home`) | Their own day, credits, booking with their coach, workouts, progress, weight | Never (their coach is the person to ask) |
+| Someone training on their own | Flow (phone mic, computer chat, Hey Flow) | Their own workouts, progress, weight | **AI trainer plan**: S$30 a month, which includes asking in your own words (the old S$30 assistant plan and S$50 bundle are no longer sold; people who bought them keep them until they cancel) |
+| A coach | Flow (phone mic, computer chat, Hey Flow) | Their day, clients, payments and credits, booking / moving / cancelling | **S$10 a month** for the coach, or included in their gym's plan |
+| A gym's owner and admins | Flow (phone mic, computer chat, Hey Flow) | The coach commands, plus the gym commands their role allows | **S$10 a month for the whole gym** (was S$30; gyms already subscribed stay on their S$30 price until they cancel and re-subscribe): owner, admins and every coach |
+| A coach's client | Flow (phone mic, computer chat, Hey Flow) | Their own day, credits, booking with their coach, workouts, progress, weight | Never (their coach is the person to ask) |
 
 The app owner gets Claude free. **Nobody gets Claude, and nothing can be bought, until `AI_PLANS_ENFORCED=1`.** Until then everyone has the free commands.
 
@@ -111,7 +144,7 @@ When the parser doesn't know what was said and the person has Claude (`claude-ha
 
 The mic turns speech into text with **OpenAI Whisper large-v3, served by Groq** (`whisper-large-v3`, ~US$0.111 per audio hour, roughly US$0.0003 per command), and the text then goes through the same parser as typing. The browser's own SpeechRecognition is the fallback.
 
-- Client (`VoiceAssistant.tsx`): `GET /api/voice-assistant/transcribe` says `{ available, model }` (false with no keys, or for under-18s). If available the mic uses `getUserMedia` + `MediaRecorder` (webm/opus, or mp4 on Safari/iPhone), a level meter stops it after 1.2 s of quiet, 6 s of no speech, or 12 s total, then uploads the clip. If the upload answers 503/403/502/504 the component switches to the browser's recognition.
+- Client (`components/flow/speech.ts`, `Flow.tsx`): `GET /api/voice-assistant/transcribe` says `{ available, model }` (false with no keys, or for under-18s). If available the mic uses `getUserMedia` + `MediaRecorder` (webm/opus, or mp4 on Safari/iPhone), a level meter stops it after 1.2 s of quiet, 6 s of no speech, or 12 s total, then uploads the clip. If the upload answers 503/403/502/504 the component switches to the browser's recognition.
 - Server (`api/voice-assistant/transcribe/route.ts`, `lib/server/whisper.ts`): same-origin + signed in, **under-18s refused (403 `minor`)**, 503 `no_stt` with no keys, 2 MB limit, file type checked by its first bytes (`sniffAudio`), 20 a minute / 400 a day per person and 1800 a day overall. The recording is never stored or logged.
 - Accuracy: English, temperature 0, a vocabulary prompt of command words (no names). `cleanTranscript` drops Whisper's invented text on silence (low speech probability, repeats, "Thank you", "Thanks for watching").
 - Keys (`aiKeys.voiceKeys`): `GROQ_VOICE_KEYS`, else the spare keys `GROQ_KEY_2/3/4`, tried first; the main `GROQ_API_KEY(S)` are only a last resort. A key that is rate limited or rejected is skipped for a while.
@@ -124,7 +157,11 @@ The mic turns speech into text with **OpenAI Whisper large-v3, served by Groq** 
 - `src/lib/server/voiceStaff.ts`: coach and gym tools, read-back (`prepareBook`, `prepareMove`, `prepareCancel`, `prepareOwnBook`) and `confirmVoice`.
 - `src/lib/server/voiceModel.ts`: the Claude loop (`runVoiceModel` solo, `runStaffVoiceModel` coach and gym).
 - `src/app/api/voice-assistant/route.ts`: signs the person in, picks their commands, handles pain, runs a command, a confirmation or Claude.
-- `src/components/voice/VoiceAssistant.tsx`: one component for everyone; examples, the Confirm box and the plan strip follow `GET /api/voice-plan`.
+- `src/lib/flowRules.ts`: pure rules: the wake phrase (`splitWake`), how-to vs command (`looksLikeHowTo`) and where Flow shows (`flowPlacement`).
+- `src/components/flow/Flow.tsx`: the one assistant (mounted in `Providers`): phone mic, computer chat, sheet, Confirm boxes, Hey Flow switch.
+- `src/components/flow/speech.ts`: recording a take for Whisper, browser recognition, spoken replies, the chime and the Hey Flow listener.
+- `src/components/flow/FlowPlan.tsx`: the coach / gym plan strip (S$10 plan to add or manage), shown in the chat for coaches.
+- (`HelpChat.tsx` and `VoiceAssistant.tsx` no longer exist.)
 - Local test data: `POST /api/dev/seed-voice` (dev-only, not in git), then log in as `solotrainee` / `Demo1234!`.
 
 ## To switch on
@@ -135,4 +172,5 @@ The mic turns speech into text with **OpenAI Whisper large-v3, served by Groq** 
 ## Not built yet
 
 - Voice sign-up (`VoiceSignup.tsx`).
-- Speech recognition is the browser's (Chrome on desktop and Android). It is unreliable in the iPhone app, so the typed box is always shown.
+- Hey Flow on iPhone, with the screen locked, or with the app closed (would need a native wrapper).
+- Saying "yes" to confirm (a change is only ever made by tapping Confirm).

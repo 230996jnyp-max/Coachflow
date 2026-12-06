@@ -244,9 +244,9 @@ export const HELP: HelpEntry[] = [
   },
   {
     id: "voice-assistant",
-    title: "Voice assistant",
-    keys: "voice assistant speak microphone mic talk command hands free say log weight whats my day",
-    answer: "Tap the mic on Home and say a command, or type it. Basic commands are free for everyone. To ask in your own words: solo users get it with the S$30 a month AI trainer plan; for coaches and gyms it is an add-on at S$10 a month each.",
+    title: "Flow, the voice and help assistant",
+    keys: "voice assistant flow speak microphone mic talk command hands free say log weight whats my day hey flow wake word listening chat bubble",
+    answer: "Flow is the voice and help assistant. On a phone tap the round mic and say it (hold for the typed chat); on a computer open the chat bubble and tap the mic. It answers how-to questions and runs commands like who's next or book a client (read back, then tap Confirm). Hey Flow (ear icon in the chat) listens only while CoachFlow is open, in Chrome. Basic commands are free. To ask in your own words: solo users get it with the S$30 a month AI trainer plan; for coaches and gyms it is an add-on at S$10 a month each.",
     links: [{ label: "Home", href: "/home" }],
   },
 

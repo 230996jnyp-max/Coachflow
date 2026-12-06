@@ -389,14 +389,14 @@ A gym pays one flat price and that covers every coach in it. Setup is the same a
 - **Where:** Gym portal, **Billing** tab (owner only): plan, price, Subscribe (Stripe Checkout), Manage billing (customer portal), grace and pause notices. Platform owner: Admin, Users, each gym card shows its plan and the custom price field.
 - **Code:** rules in `src/lib/gymBilling.ts` (pure), `src/lib/server/gymPlan.ts` (status, checkout, portal, custom plan, webhook events, coverage, reminders), table `gym_billing`, routes `GET/POST /api/gym/billing` (owner), `PUT /api/admin/gyms/[id]/billing` (platform owner), the gym branch of `handleStripeEvent` (events carry the gym id in their metadata).
 
-## Voice assistant (everyone)
+## Flow: the help chat and voice assistant (everyone)
 
-A mic button and typed box on the solo home screen, the coach dashboard, the gym portal overview and a client's home. Details: `docs/VOICE-ASSISTANT.md`.
+One assistant, **Flow**, replaces the old help bubble and the voice cards. On a phone it is a round mic button (tap to talk, hold for the typed chat); on a computer it is the chat bubble with a mic in it; on workout and gym-floor screens it is a small mic. **"Hey Flow"** (opt-in, browser speech recognition, only while CoachFlow is open) does the same hands-free. How-to questions get the help chat's answer from our own notes; commands and questions about your own data go to the voice assistant. Details: `docs/VOICE-ASSISTANT.md`.
 
 - **Free for everyone:** fixed commands answered without AI. Coaches: their day, who's next, a client's summary, unpaid and low-credit clients, and booking, moving and cancelling. Gym owners and admins: the whole gym's day, class fill, coach performance and (owner only) takings, each following the gym's roles. A coach's clients: their own day, credits, booking with their coach, workouts, progress and weight.
 - **Read back, then Confirm:** booking, moving and cancelling (and a client's own booking) are read back with Confirm and Cancel buttons and only happen on Confirm, with every check run again.
-- **Asking in your own words (Claude):** S$10 a month for a coach, S$30 a month for a gym (covers the owner, admins and every coach; a coach's own S$10 stops at the end of their paid month once the gym pays), S$30 AI assistant plan for solo users. Clients of a coach never get it. Claude only proposes bookings; the coach still taps Confirm.
-- Nothing is on sale and nobody gets Claude until `AI_PLANS_ENFORCED=1`. Stripe prices are created on first checkout (lookup keys `coachflow_voice_coach_1000_sgd`, `coachflow_voice_gym_3000_sgd`); the existing webhook handles them.
+- **Asking in your own words (Claude):** S$10 a month for a coach, S$10 a month for a gym (covers the owner, admins and every coach; a coach's own S$10 stops at the end of their paid month once the gym pays), included with the S$30 AI trainer plan for solo users. Clients of a coach never get it. Claude only proposes bookings; the coach still taps Confirm.
+- Nothing is on sale and nobody gets Claude until `AI_PLANS_ENFORCED=1`. Stripe prices are created on first checkout (lookup keys `coachflow_voice_coach_1000_sgd`, `coachflow_voice_gym_1000_sgd`); the existing webhook handles them.
 
 ## Payments between a coach and their clients
 

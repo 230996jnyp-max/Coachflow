@@ -17,7 +17,6 @@ import { bookingLocation, StatusBadge, timeRange } from "@/components/booking/bo
 import { FeelingBadge } from "@/components/workout/FeelingCard";
 import { GymChip } from "@/components/gym/GymChip";
 import { HomeSlot } from "@/components/HomeSlot";
-import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
 import { MyTrainingCard } from "@/components/training/MyTrainingCard";
 import { Avatar, Button, Card, EmptyState, PageHeader, SectionTitle, Stat } from "@/components/ui";
 import { useViewer } from "@/lib/hooks";
@@ -58,7 +57,6 @@ export default function TrainerDashboard() {
       <PageHeader title={`${now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening"}, ${user.prefs?.nick || user.name.split(" ")[1] || user.name}`} subtitle={format(now, "EEEE d MMMM yyyy")} />
 
       <GymChip />
-      <VoiceAssistant />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Active clients" value={active.length} tone="accent" />

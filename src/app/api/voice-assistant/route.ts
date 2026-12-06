@@ -39,6 +39,8 @@ const quoted = (xs: string[]) => xs.map((c) => `"${c}"`).join(", ");
 
 type Answer = { intent: string; reply: string; data?: unknown; extra?: Record<string, unknown> };
 const say = (intent: string, reply: string, data: unknown = null, extra: Record<string, unknown> = {}): Answer => ({ intent, reply, data, extra });
+/** Flow mode: not a command (and nothing for Claude), so the help chat answers. */
+const passOn = (): Answer => say("unknown", "", null, { pass: true });
 /** A change that waits for the person to tap Confirm. */
 const toConfirm = (intent: string, r: Prepared | { error: string }): Answer => ("error" in r ? say(intent, r.error) : say(intent, `${r.summary} Tap Confirm to go ahead.`, null, { confirm: { action: r.action, summary: r.summary, token: r.token } }));
 
@@ -68,14 +70,17 @@ export const POST = route(async (req) => {
 
   const transcript = typeof body.transcript === "string" ? body.transcript.trim().slice(0, 500) : "";
   if (!transcript) throw badRequest("No transcript was given.");
+  // mode "flow": the Flow assistant (lib/flowRules.ts) asks the commands first and, for what isn't one, hands over to the help chat. Anything
+  // that is neither a command nor something Claude answered comes back as { pass: true } instead of "I didn't catch that".
+  const flow = body.mode === "flow";
   const answer =
     PAIN.test(transcript) && access.speaker !== "coach"
       ? painAnswer(transcript, access.speaker === "client")
       : access.speaker === "solo"
-        ? await soloCommand(me, transcript)
+        ? await soloCommand(me, transcript, flow)
         : access.speaker === "client"
-          ? await clientCommand(me, transcript)
-          : await coachCommand(me, transcript, access);
+          ? await clientCommand(me, transcript, flow)
+          : await coachCommand(me, transcript, access, flow);
   return NextResponse.json({ intent: answer.intent, transcript, reply: answer.reply, data: answer.data ?? null, ...(answer.extra ?? {}) });
 });
 
@@ -132,7 +137,7 @@ async function ownCommand(me: UserRow, cmd: ParsedCommand): Promise<Answer | nul
   }
 }
 
-async function soloCommand(me: UserRow, transcript: string): Promise<Answer> {
+async function soloCommand(me: UserRow, transcript: string, flow = false): Promise<Answer> {
   const cmd = parseVoiceCommand(transcript, new Date(), "trainee");
   const own = await ownCommand(me, cmd);
   if (own) return own;
@@ -167,6 +172,7 @@ async function soloCommand(me: UserRow, transcript: string): Promise<Answer> {
         const m = await runVoiceModel(me, transcript);
         if (m) return say("model", m.reply, m.data, { via: "model", ...(m.limited ? { limited: true } : {}), ...(m.data.toolCalls.length ? { changed: true } : {}) });
       }
+      if (flow) return passOn();
       const hint = access.enforced && access.eligible && !access.assistant ? " To ask in your own words, get the AI trainer plan (S$30 a month, includes the AI assistant) in the AI trainer tab." : "";
       return say("unknown", `I didn't catch that. Try one of these: ${quoted(SOLO_EXAMPLE_COMMANDS)}.${hint}`, null, hint ? { upgrade: true } : {});
     }
@@ -175,7 +181,7 @@ async function soloCommand(me: UserRow, transcript: string): Promise<Answer> {
 
 /* ------------------------------ a coach's client ------------------------------ */
 
-async function clientCommand(me: UserRow, transcript: string): Promise<Answer> {
+async function clientCommand(me: UserRow, transcript: string, flow = false): Promise<Answer> {
   const cmd = parseVoiceCommand(transcript, new Date(), "trainee");
   const own = await ownCommand(me, cmd);
   if (own) return own;
@@ -199,13 +205,14 @@ async function clientCommand(me: UserRow, transcript: string): Promise<Answer> {
       return toConfirm("book-own", await prepareOwnBook(me, cmd));
     default:
       // Clients of a coach get the basic commands only (no AI model): their coach is the person to ask anything else.
+      if (flow) return passOn();
       return say("unknown", `I didn't catch that. Try one of these: ${quoted(TRAINEE_EXAMPLE_COMMANDS)}. For anything else, message your coach.`);
   }
 }
 
 /* ------------------------------ coaches, gym owners and admins ------------------------------ */
 
-async function coachCommand(me: UserRow, transcript: string, access: VoiceAccessView): Promise<Answer> {
+async function coachCommand(me: UserRow, transcript: string, access: VoiceAccessView, flow = false): Promise<Answer> {
   const cmd = parseVoiceCommand(transcript, new Date(), "trainer");
   // Their own training (My training): start or finish their workout, log their weight, their progress, their last workout. Free, local,
   // and only ever about the speaker's own data (the parser needs "my" or "own", so a client is never read as the coach).
@@ -294,6 +301,7 @@ async function coachCommand(me: UserRow, transcript: string, access: VoiceAccess
         const m = await runStaffVoiceModel(me, transcript, access);
         if (m) return say("model", m.reply, m.data, { via: "model", ...(m.limited ? { limited: true } : {}), ...(m.confirm ? { confirm: { action: m.confirm.action, summary: m.confirm.summary, token: m.confirm.token } } : {}) });
       }
+      if (flow) return passOn();
       const examples = [...COACH_EXAMPLE_COMMANDS.slice(0, 4), ...(g?.today ? ["What's on across the gym today?"] : [])];
       const hint =
         access.canBuy === "GYM"
