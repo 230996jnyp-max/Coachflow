@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { addDays, effectiveStatus, isBlockedStatus, lookupKey, sgd, tierFor, TRIAL_DAYS, trialDaysLeft, type BillingInfo, type BillingStatus } from "@/lib/billing";
 import { db, isLocalTestMode } from "./db";
-import { badRequest, HttpError } from "./http";
+import { badRequest, forbidden, HttpError } from "./http";
 import { escapeHtml, layout, sendMail } from "./mail";
 import { coachBilling, users, type CoachBillingRow, type UserRow } from "./schema";
 
@@ -260,11 +260,42 @@ export async function startCheckout(me: UserRow, origin: string): Promise<string
     billing_address_collection: "required",
     tax_id_collection: { enabled: true },
     automatic_tax: { enabled: taxOn() },
-    success_url: `${origin}/trainer?billing=success`,
+    // {CHECKOUT_SESSION_ID} is filled in by Stripe: it lets the page ask Stripe "did this get paid?" on the way back, instead of
+    // waiting for the webhook (which can be a few seconds late, or missing).
+    success_url: `${origin}/trainer?billing=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/settings?billing=cancelled`,
   });
   if (!session.url) throw new HttpError(502, "Stripe didn't return a checkout page. Please try again.");
   return session.url;
+}
+
+/**
+ * Back from Stripe Checkout: reads this coach's own Checkout session straight from Stripe and, if it is paid, applies the same updates the
+ * webhook would (so the paywall lifts at once, the referral reward and review credit still happen, and the webhook arriving later changes
+ * nothing). Answers whether the subscription is now in place. Refuses a session that isn't this coach's.
+ */
+export async function confirmCoachCheckout(me: UserRow, sessionId: unknown): Promise<{ confirmed: boolean }> {
+  if (me.role === "CLIENT") throw badRequest("Only coaches subscribe.");
+  if (typeof sessionId !== "string" || !/^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) throw badRequest("That payment link isn't valid.");
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription"] });
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    const code = (e as { code?: string; statusCode?: number } | null) ?? {};
+    if (code.code === "resource_missing" || code.statusCode === 404) throw badRequest("That payment couldn't be found.");
+    throw new HttpError(502, "Couldn't reach Stripe to check the payment. Please try again in a moment.");
+  }
+  if (session.client_reference_id !== me.id || session.metadata?.coachId !== me.id) throw forbidden("That payment isn't yours.");
+  const sub = session.subscription && typeof session.subscription !== "string" ? session.subscription : null;
+  const paid = session.mode === "subscription" && session.status === "complete" && session.payment_status !== "unpaid";
+  if (!paid || !sub || !["active", "trialing", "past_due"].includes(sub.status)) return { confirmed: false };
+  const now = Math.floor(Date.now() / 1000);
+  const base = { id: `evt_confirm_${sessionId}`, object: "event", created: now, livemode: false, api_version: null, pending_webhooks: 0, request: null };
+  // The same two events Stripe sends, in the same order, so every follow-on (referral reward, review credit, cover by a gym) still runs.
+  await handleStripeEvent({ ...base, type: "checkout.session.completed", data: { object: session } } as unknown as Stripe.Event);
+  await handleStripeEvent({ ...base, type: "customer.subscription.updated", data: { object: { ...sub, metadata: { ...(sub.metadata ?? {}), coachId: me.id } } } } as unknown as Stripe.Event);
+  return { confirmed: true };
 }
 
 export async function openPortal(me: UserRow, origin: string): Promise<string> {

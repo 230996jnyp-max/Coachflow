@@ -6,7 +6,7 @@ import { isMinorRow } from "./accounts";
 import { isSoloUser } from "./aiTrainer";
 import { stripe, taxOn } from "./billing";
 import { db } from "./db";
-import { badRequest, HttpError } from "./http";
+import { badRequest, forbidden, HttpError } from "./http";
 import { aiPlans, aiTrainerProfiles, type AiPlanRow, type UserRow } from "./schema";
 
 /*
@@ -195,11 +195,52 @@ export async function startAiPlanCheckout(me: UserRow, wanted: unknown, origin: 
     metadata: meta,
     client_reference_id: me.id,
     automatic_tax: { enabled: taxOn() },
-    success_url: `${origin}/ai-trainer?plan=success`,
+    // {CHECKOUT_SESSION_ID} is filled in by Stripe: the page uses it to confirm the payment straight away (see confirmAiPlanSession).
+    success_url: `${origin}/ai-trainer?plan=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/ai-trainer?plan=cancelled`,
   });
   if (!session.url) throw new HttpError(502, "Stripe didn't return a checkout page. Please try again.");
   return { url: session.url, changed: false, plan: wanted };
+}
+
+/**
+ * Someone has just come back from Stripe Checkout. The webhook is what normally unlocks the plan, but it can arrive a few seconds after
+ * they do (or be delayed), which left them on a locked page. So the page asks for this: it reads their Checkout session from Stripe and
+ * unlocks the plan at once, with the same update the webhook makes (both can run, in any order, and give the same result).
+ * Only the person's own paid session counts: its client reference and metadata must name them.
+ */
+export async function confirmAiPlanSession(me: UserRow, sessionId: unknown): Promise<{ confirmed: boolean }> {
+  requireSoloBuyer(me);
+  if (typeof sessionId !== "string" || !/^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) throw badRequest("That payment couldn't be found.");
+  let s: Stripe.Checkout.Session;
+  try {
+    s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription"] });
+  } catch (e) {
+    const err = e as { code?: string; statusCode?: number };
+    if (err.code === "resource_missing" || err.statusCode === 404) throw badRequest("That payment couldn't be found.");
+    throw new HttpError(502, "We couldn't reach Stripe just now. Please try again in a moment.");
+  }
+  if (s.client_reference_id !== me.id || s.metadata?.kind !== "aiplan" || s.metadata?.userId !== me.id) throw forbidden("That payment isn't yours.");
+  if (s.mode !== "subscription" || s.status !== "complete" || s.payment_status === "unpaid") return { confirmed: false };
+  const sub = s.subscription && typeof s.subscription === "object" ? (s.subscription as Stripe.Subscription) : null;
+  const status = sub ? ourStatus(sub.status) : "ACTIVE";
+  if (status !== "ACTIVE" && status !== "PAST_DUE") return { confirmed: false };
+  const plan = s.metadata.plan;
+  const item = sub?.items?.data?.[0] as { current_period_end?: number } | undefined;
+  await getOrCreateRow(me.id);
+  await (await db())
+    .update(aiPlans)
+    .set({
+      stripeCustomerId: idOf(s.customer),
+      stripeSubscriptionId: sub?.id ?? idOf(s.subscription),
+      status,
+      ...(isAiPlanId(plan) ? { plan } : {}),
+      ...(item?.current_period_end ? { periodEnd: new Date(item.current_period_end * 1000) } : {}),
+      cancelAtPeriodEnd: !!sub?.cancel_at_period_end,
+      updatedAt: new Date(),
+    })
+    .where(eq(aiPlans.userId, me.id));
+  return { confirmed: true };
 }
 
 export async function openAiPlanPortal(me: UserRow, origin: string): Promise<string> {

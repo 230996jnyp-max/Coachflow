@@ -5,7 +5,8 @@ import { SyncBanner } from "@/components/SyncBanner";
 import { BillingBar } from "@/components/billing/BillingBar";
 import { BillingGate } from "@/components/billing/BillingGate";
 import { refreshPendingCount, usePendingCoachRequests } from "@/lib/adminPending";
-import { useBilling, useBillingLoader } from "@/lib/billingState";
+import { CheckoutReturnScreen } from "@/components/billing/CheckoutReturnScreen";
+import { useBilling, useBillingLoader, useCheckoutReturn, useCheckoutReturnState } from "@/lib/billingState";
 import { useNicheStepPending } from "@/lib/nicheGate";
 import {
   Apple,
@@ -15,6 +16,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Dumbbell,
+  HeartPulse,
   Home,
   LayoutDashboard,
   LineChart,
@@ -58,6 +60,8 @@ const TRAINER_NAV: NavItem[] = [
   { href: "/clients", label: "Clients", icon: <Users size={22} />, mobile: true },
   { href: "/schedule", label: "Schedule", icon: <CalendarDays size={22} />, mobile: true },
   { href: "/workout", label: "Workout", icon: <Dumbbell size={22} />, mobile: true },
+  // The coach's own training (not their clients'). On a phone it opens from the dashboard card.
+  { href: "/my-training", label: "My training", icon: <HeartPulse size={22} /> },
   { href: "/messages", label: "Messages", icon: <MessageCircle size={22} />, mobile: true },
   { href: "/business", label: "Business", icon: <BarChart3 size={22} /> },
   { href: "/consult", label: "Consults", icon: <Video size={22} /> },
@@ -80,7 +84,7 @@ const AI_TRAINER_NAV: NavItem = { href: "/ai-trainer", label: "AI trainer", icon
 /** Someone on their own can pay for an hour with a real trainer (desktop menu; on phones it is on the AI trainer page). */
 const CONSULT_NAV: NavItem = { href: "/consult", label: "Consult a trainer", icon: <Video size={22} /> };
 
-const TRAINER_ONLY = ["/trainer", "/clients", "/schedule", "/floor", "/business"];
+const TRAINER_ONLY = ["/trainer", "/clients", "/schedule", "/floor", "/business", "/my-training"];
 const OWNER_ONLY = ["/admin"];
 const ADMIN_NAV: NavItem = { href: "/admin", label: "Admin", icon: <ShieldCheck size={22} /> };
 const GYM_NAV: NavItem = { href: "/gym-admin", label: "Gym", icon: <Building2 size={22} /> };
@@ -126,6 +130,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [acceptedUnread]);
   const billing = useBilling();
   useBillingLoader(user?.id);
+  // Just paid on Stripe: confirm it with Stripe now (the webhook can be late) instead of showing the paywall again.
+  useCheckoutReturn(user?.id, pathname);
+  const back = useCheckoutReturnState();
   const pendingCoaches = usePendingCoachRequests();
   const isOwner = !!user?.isOwner;
   // The owner sees how many coach sign-up requests are waiting (a badge on Admin), refreshed every minute.
@@ -147,6 +154,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   // Someone training on their own keeps the free-month rule; coaches and their clients use the subscription (BillingGate) instead.
   if (!isTrainer && user.trial?.enforced && user.trial.expired && !user.isOwner) return <TrialGate />;
   // A coach without a trial or subscription (and that coach's clients) is paused; nothing is deleted.
+  // While the payment they just made is being confirmed, say so instead of asking them to subscribe again.
+  if (billing?.blocked && !user.mustChangePassword && back && (back.state === "confirming" || back.state === "late")) return <CheckoutReturnScreen back={back} />;
   if (billing?.blocked && !user.mustChangePassword) return <BillingGate info={billing} />;
   // A coach who has not chosen a niche yet picks one (after the set-your-password screen) before reaching the dashboard. It is saved to the
   // account, so signing in again does not ask; Settings → Coaching can reopen it to change it.
@@ -256,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Link
           href={resumeHref}
           className={cn(
-            "fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-dim px-4 py-3 shadow-xl md:bottom-4 md:left-auto md:right-4 md:w-80",
+            "fixed left-3 right-[4.75rem] bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex items-center justify-between gap-3 rounded-2xl border border-accent/40 bg-accent-dim px-4 py-3 shadow-xl md:bottom-4 md:left-auto md:right-20 md:w-80",
           )}
         >
           <span className="flex items-center gap-2 text-sm font-semibold">

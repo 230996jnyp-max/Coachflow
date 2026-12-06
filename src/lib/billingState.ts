@@ -56,6 +56,84 @@ export function useBillingLoader(userId: string | undefined) {
   }, [userId]);
 }
 
+/* ---------------- Back from Stripe Checkout ---------------- */
+/**
+ * A coach or gym owner who has just paid lands on /trainer (or /gym-admin) with ?billing=success&session_id=... . Stripe's webhook can
+ * arrive a few seconds after they do (or not at all), so the page asks the server to read the paid session from Stripe, and the paywall
+ * waits for that instead of asking them to pay again.
+ *  confirming  checking with Stripe (the paywall is held back, so they are never shown "Subscribe" a second time)
+ *  done        the subscription is in place
+ *  late        still not confirmed after about a minute: they are asked to check again, not to pay again
+ *  refused     the session isn't this account's (signed in as someone else): the normal screen shows
+ */
+export interface CheckoutReturn {
+  state: "confirming" | "done" | "late" | "refused";
+  kind: "coach" | "gym";
+}
+let ret: CheckoutReturn | null = null;
+const retListeners = new Set<() => void>();
+const setRet = (next: CheckoutReturn | null) => {
+  ret = next;
+  retListeners.forEach((l) => l());
+};
+
+/** Runs once for a signed-in coach or gym owner who has just come back from Stripe. Call it from the app shell with the current path. */
+export function useCheckoutReturn(userId: string | undefined, pathname: string) {
+  useEffect(() => {
+    if (!userId || typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search);
+    const sessionId = q.get("session_id") ?? "";
+    const kind = pathname === "/gym-admin" ? "gym" : pathname === "/trainer" ? "coach" : null;
+    if (!kind || q.get("billing") !== "success" || !/^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) return;
+    let live = true;
+    setRet({ state: "confirming", kind });
+    void (async () => {
+      for (let i = 0; i < 24 && live; i++) {
+        // Ask Stripe each time, not just once: a payment that finishes a moment after they are back, or a late webhook, still gets through.
+        const r = await api<{ confirmed: boolean }>(kind === "gym" ? "/api/gym/billing" : "/api/stripe/confirm", { body: kind === "gym" ? { action: "confirm", sessionId } : { sessionId } });
+        if (!live) return;
+        if (r.ok && r.data?.confirmed) {
+          await refreshBilling();
+          // Another server instance may still remember "paused" for a few seconds: look again before letting the paywall decide.
+          for (let k = 0; k < 5 && live && info?.blocked; k++) {
+            await new Promise((res) => setTimeout(res, 1500));
+            await refreshBilling();
+          }
+          if (!live) return;
+          setRet({ state: "done", kind });
+          // Drop the long session id from the address bar, keep the "subscribed" flag the banner reads.
+          window.history.replaceState(null, "", `${pathname}?billing=success`);
+          return;
+        }
+        // Not theirs / not found: no point asking again.
+        if (!r.ok && (r.status === 400 || r.status === 403)) {
+          window.history.replaceState(null, "", pathname);
+          setRet({ state: "refused", kind });
+          return;
+        }
+        await new Promise((res) => setTimeout(res, 2500));
+      }
+      if (live) setRet({ state: "late", kind });
+    })();
+    return () => {
+      live = false;
+      setRet(null);
+    };
+    // Only when someone signs in or the page they are on changes between the two return pages.
+  }, [userId, pathname]);
+}
+
+export function useCheckoutReturnState(): CheckoutReturn | null {
+  return useSyncExternalStore(
+    (cb) => {
+      retListeners.add(cb);
+      return () => retListeners.delete(cb);
+    },
+    () => ret,
+    () => null,
+  );
+}
+
 export function useBilling(): BillingInfo | null {
   return useSyncExternalStore(
     (cb) => {
