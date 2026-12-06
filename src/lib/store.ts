@@ -1103,12 +1103,16 @@ export function saveThemePreference(id: "black" | "white" | "navy") {
   void api("/api/me", { method: "PATCH", body: { themePreference: id } });
 }
 
+/** Preference saves go to the server one after another, in the order they were made, so a quick run of changes (hiding several home
+ *  sections in a row) can't arrive out of order and leave the server with an older choice than the screen shows. */
+let prefsQueue: Promise<unknown> = Promise.resolve();
+
 /** Saves look-and-feel choices (accent, background, text size, bio ...). Applied at once; the server keeps them for every device. */
 export function savePrefs(patch: Partial<Prefs>) {
   const uid = state.sessionUserId;
   if (!uid) return;
   mutate((db) => ({ ...db, users: db.users.map((u) => (u.id === uid ? { ...u, prefs: { ...u.prefs, ...patch } } : u)) }));
-  void api("/api/me", { method: "PATCH", body: { prefs: patch } });
+  prefsQueue = prefsQueue.then(() => api("/api/me", { method: "PATCH", body: { prefs: patch } })).catch(() => undefined);
 }
 
 /** Uploads one of your pictures (already shrunk by pictureToUpload). Returns an error message, or null on success. */
