@@ -864,7 +864,7 @@ export const gymBilling = pgTable(
 export type GymBillingRow = typeof gymBilling.$inferSelect;
 
 /**
- * The paid AI plans of people training on their own (lib/aiPlan.ts): the AI trainer, the AI assistant, or both. One row per person, made
+ * The paid AI plans of people training on their own (lib/aiPlan.ts): the AI trainer (which includes the AI assistant); ASSISTANT and BOTH are older plans no longer sold. One row per person, made
  * the first time it is needed. plan: TRAINER | ASSISTANT | BOTH (null = none bought). status: NONE | ACTIVE | PAST_DUE | CANCELED, kept
  * from Stripe. There is no free trial. grandfathered_at is set once for someone who already had the AI trainer when the plans were
  * switched on (they get the AI trainer free for a set time); checked_at records that this was looked at, so nobody qualifies later.
@@ -889,7 +889,7 @@ export type AiPlanRow = typeof aiPlans.$inferSelect;
 
 /**
  * The voice assistant's AI part for coaches and gyms (lib/voicePlan.ts): S$10 a month for a coach (owner_key = the coach's user id,
- * kind COACH) or S$30 a month for a gym (owner_key = the gym id, kind GYM), which covers everyone in the gym.
+ * kind COACH) or S$10 a month for a gym (owner_key = the gym id, kind GYM), which covers everyone in the gym.
  * status: NONE | ACTIVE | PAST_DUE | CANCELED, kept from Stripe.
  */
 export const voicePlans = pgTable(

@@ -131,7 +131,7 @@ export function AiTrainer() {
   const flagged = draft.parq ? parqFlags(draft.parq).length > 0 : false;
 
   // What to tell someone who has just paid, until their plan is open.
-  const unlockedName = access?.plan === "ASSISTANT" ? "AI assistant" : access?.plan === "BOTH" ? "AI trainer and AI assistant" : "AI trainer";
+  const unlockedName = access?.plan === "ASSISTANT" ? "AI assistant" : "AI trainer";
   const retNotice =
     ret === "confirming" ? (
       <Notice tone="info">
@@ -314,7 +314,7 @@ export function AiTrainer() {
       )}
       {access && access.enforced && !locked && access.trainerVia === "paid" && (
         <Notice tone="info" action={<Button variant="secondary" size="sm" onClick={() => setPlansOpen(true)}>Your plan</Button>}>
-          {access.plan === "BOTH" ? "AI trainer + AI assistant" : "AI trainer"} plan
+          {access.plan === "ASSISTANT" ? "AI assistant" : "AI trainer"} plan
           {access.cancelAtPeriodEnd && access.periodEnd ? ` · ends ${new Date(access.periodEnd).toLocaleDateString("en-SG", { day: "numeric", month: "long", timeZone: "Asia/Singapore" })}` : ""}
         </Notice>
       )}

@@ -46,11 +46,11 @@ const toConfirm = (intent: string, r: Prepared | { error: string }): Answer => (
  * POST { transcript } or { confirm: token } — the voice assistant.
  *
  * Who is speaking decides what it can do (lib/server/voicePlan.ts voiceAccess):
- *  - someone training on their own: their own workouts, progress and weight; Claude with the AI assistant plan (S$30 a month);
+ *  - someone training on their own: their own workouts, progress and weight; Claude with the AI trainer plan (S$30 a month, includes the AI assistant);
  *  - a coach's client: the basic commands on their own data, free; booking with their coach is read back first. Never Claude;
  *  - a coach: their day, a client's details, unpaid and low-credit clients, and booking, moving and cancelling, which are read back
  *    and only happen when they tap Confirm (POST { confirm }). A gym's owner or admin also gets the gym commands their role allows.
- *    All of that is free; asking in your own words (Claude) needs the S$10 coach plan, the gym's S$30 plan, or being the app owner.
+ *    All of that is free; asking in your own words (Claude) needs the S$10 coach plan, the gym's S$10 plan, or being the app owner.
  * What the parser in lib/voice/parse.ts knows is answered here without any AI model. The session cookie is the only identity: no id
  * is taken from what was said, and names are matched only against the coach's own clients. Pain is never a command.
  */
@@ -160,14 +160,14 @@ async function soloCommand(me: UserRow, transcript: string): Promise<Answer> {
       return say("plan-today", `Nothing planned for the rest of this week. Your plan has ${plural(r.workoutsThisWeek ?? 0, "workout")} this week.`, r);
     }
     default: {
-      // The parser doesn't know it. Someone with the AI assistant plan gets Claude (a plan they bought, or the free time the owner
+      // The parser doesn't know it. Someone with the AI trainer plan (or an older AI assistant plan) gets Claude (a plan they bought, or the free time the owner
       // grants); when the paid plans are not switched on yet nobody does, so nothing here can cost money before then.
       const access = await aiPlanView(me);
       if (access.assistantVia === "paid" || access.assistantVia === "free") {
         const m = await runVoiceModel(me, transcript);
         if (m) return say("model", m.reply, m.data, { via: "model", ...(m.limited ? { limited: true } : {}), ...(m.data.toolCalls.length ? { changed: true } : {}) });
       }
-      const hint = access.enforced && access.eligible && !access.assistant ? " To ask in your own words, get the AI assistant plan (S$30 a month) in the AI trainer tab." : "";
+      const hint = access.enforced && access.eligible && !access.assistant ? " To ask in your own words, get the AI trainer plan (S$30 a month, includes the AI assistant) in the AI trainer tab." : "";
       return say("unknown", `I didn't catch that. Try one of these: ${quoted(SOLO_EXAMPLE_COMMANDS)}.${hint}`, null, hint ? { upgrade: true } : {});
     }
   }

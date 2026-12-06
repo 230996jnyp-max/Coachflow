@@ -1,7 +1,7 @@
 import "server-only";
 import type Stripe from "stripe";
 import { eq } from "drizzle-orm";
-import { AI_GRANDFATHER_DAYS, AI_PLAN_CENTS, AI_PLAN_NAME, isAiPlanId, planGives, type AiFeature, type AiPlanId, type AiPlanView } from "@/lib/aiPlan";
+import { AI_GRANDFATHER_DAYS, AI_PLAN_CENTS, AI_PLAN_NAME, isAiPlanId, isSoldAiPlan, planGives, type AiFeature, type AiPlanId, type AiPlanView } from "@/lib/aiPlan";
 import { isMinorRow } from "./accounts";
 import { isSoloUser } from "./aiTrainer";
 import { stripe, taxOn } from "./billing";
@@ -10,15 +10,17 @@ import { badRequest, forbidden, HttpError } from "./http";
 import { aiPlans, aiTrainerProfiles, type AiPlanRow, type UserRow } from "./schema";
 
 /*
- * Paid AI plans for people training on their own: AI trainer S$30, AI assistant S$30, or both S$50 a month. No free trial.
+ * The paid AI plan for people training on their own: the AI trainer, S$30 a month, which includes the AI assistant. No free trial.
+ * (An AI assistant plan at S$30 and a bundle at S$50 were sold until 7 Dec 2026; people who bought them keep them until they
+ * cancel or switch to the AI trainer plan.)
  *
  * Nothing changes for anyone until the owner switches the plans on (AI_PLANS_ENFORCED=1), the same way BILLING_ENFORCED works for
  * coaches. When it is on:
  *  - a solo person needs a bought plan for the feature;
- *  - someone who already had the AI trainer set up when the plans were switched on keeps it free for 30 days (or until
+ *  - someone who already had the AI trainer set up when the plans were switched on keeps it (and the assistant) free for 30 days (or until
  *    AI_PLANS_FREE_UNTIL, a date the owner sets, e.g. 2027-01-31). That is decided once, the first time they are seen;
  *  - everyone else (PTs, gyms and the clients of a coach) has neither feature.
- * One Stripe subscription per person. Buying the second feature moves them to the bundle (the difference is prorated).
+ * One Stripe subscription per person. Someone on an older plan who asks for the AI trainer plan is moved to it in place (prorated).
  */
 
 export const aiPlansEnforced = (): boolean => process.env.AI_PLANS_ENFORCED === "1";
@@ -93,7 +95,7 @@ export async function aiPlanView(me: UserRow): Promise<AiPlanView> {
   const via = (feature: AiFeature): "paid" | "free" | "open" | "none" => {
     if (!enforced) return "open";
     if (paid && planGives(row?.plan, feature)) return "paid";
-    if (free && feature === "trainer") return "free";
+    if (free) return "free"; // the assistant comes with the AI trainer, so free trainer access includes it
     return "none";
   };
   const trainerVia = via("trainer");
@@ -119,7 +121,7 @@ export async function aiPlanView(me: UserRow): Promise<AiPlanView> {
 export async function requireAiAccess(me: UserRow, feature: AiFeature): Promise<void> {
   const v = await aiPlanView(me);
   if (v[feature]) return;
-  const what = feature === "trainer" ? AI_PLAN_NAME.TRAINER : AI_PLAN_NAME.ASSISTANT;
+  const what = feature === "trainer" ? AI_PLAN_NAME.TRAINER : `${AI_PLAN_NAME.ASSISTANT} (part of the ${AI_PLAN_NAME.TRAINER} plan)`;
   throw new HttpError(402, `The ${what} is part of a paid plan. Choose a plan to unlock it.`, "ai_plan_required");
 }
 
@@ -155,24 +157,18 @@ function requireSoloBuyer(me: UserRow): void {
   if (isMinorRow(me)) throw badRequest("The AI plans aren't available under 18.");
 }
 
-/** Which plan someone ends on if they ask for `want` while already having `have`: asking for the other feature makes it the bundle. */
-export function combinePlans(have: string | null | undefined, want: AiPlanId): AiPlanId {
-  if (!have || want === "BOTH") return want;
-  return have === want ? want : "BOTH";
-}
-
 /**
- * Starts buying a plan. No one has a free trial, so the first charge is today. If they already pay for one feature and ask for the
- * other, the subscription changes to the bundle in place (the rest of the month is prorated) and `url` is null.
+ * Starts buying the AI trainer plan. No one has a free trial, so the first charge is today. Someone who still has an older plan (the
+ * AI assistant alone, or the bundle) and asks for this one is moved to it in place (the rest of the month is prorated) and `url` is null.
  */
 export async function startAiPlanCheckout(me: UserRow, wanted: unknown, origin: string): Promise<{ url: string | null; changed: boolean; plan: AiPlanId }> {
   requireSoloBuyer(me);
-  if (!isAiPlanId(wanted)) throw badRequest("Choose the AI trainer, the AI assistant, or both.");
+  if (!isSoldAiPlan(wanted)) throw badRequest("Choose the AI trainer plan.");
   const row = await getOrCreateRow(me.id);
   const subscribed = !!row.stripeSubscriptionId && (row.status === "ACTIVE" || row.status === "PAST_DUE");
   if (subscribed) {
-    const target = combinePlans(row.plan, wanted);
-    if (target === row.plan) throw badRequest(`You already have the ${AI_PLAN_NAME[target]}.`);
+    const target: AiPlanId = wanted;
+    if (target === row.plan) throw badRequest(`You already have the ${AI_PLAN_NAME[target]} plan.`);
     const s = stripe();
     const sub = await s.subscriptions.retrieve(row.stripeSubscriptionId!);
     const item = sub.items.data[0];

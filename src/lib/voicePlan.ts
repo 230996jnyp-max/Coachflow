@@ -3,15 +3,15 @@
  *
  * - The fixed commands (today's schedule, a client's details, booking, moving and cancelling, payments and credits; for a gym's
  *   owner and admins also the whole gym) are free for every coach and gym, and a coach's clients get their own basic commands free.
- * - Asking in your own words (Claude) costs extra: S$10 a month for a coach, or S$30 a month for a gym, which covers everyone in it
+ * - Asking in your own words (Claude) costs extra: S$10 a month for a coach, or S$10 a month for a gym, which covers everyone in it
  *   (owner, admins and every coach). A coach who pays their own S$10 stops being charged once their gym pays.
- * - People training on their own keep the AI assistant plan (lib/aiPlan.ts). Clients of a coach never get Claude.
+ * - People training on their own get it with the AI trainer plan (lib/aiPlan.ts). Clients of a coach never get Claude.
  */
 
 export type VoicePlanKind = "COACH" | "GYM";
 
 /** Monthly prices in Singapore cents. */
-export const VOICE_PLAN_CENTS: Record<VoicePlanKind, number> = { COACH: 1000, GYM: 3000 };
+export const VOICE_PLAN_CENTS: Record<VoicePlanKind, number> = { COACH: 1000, GYM: 1000 };
 
 export const VOICE_PLAN_NAME: Record<VoicePlanKind, string> = {
   COACH: "Voice assistant with AI (coach)",
@@ -21,7 +21,7 @@ export const VOICE_PLAN_NAME: Record<VoicePlanKind, string> = {
 /** Who is speaking, for the commands they get. */
 export type VoiceSpeaker = "solo" | "client" | "coach";
 
-/** Why someone can ask in their own words: their own plan, their gym's, the AI assistant plan (solo), or they own the app. */
+/** Why someone can ask in their own words: their own plan, their gym's, the AI trainer plan (solo), or they own the app. */
 export type ClaudeVia = "coach" | "gym" | "solo" | "free" | "owner" | "none";
 
 export interface VoiceAccessView {
@@ -39,7 +39,7 @@ export interface VoiceAccessView {
   canBuy: VoicePlanKind | null;
   /** Their own S$10 plan, if any. */
   coachPlan: PlanState | null;
-  /** Their gym's S$30 plan, if they are in a gym. */
+  /** Their gym's S$10 plan, if they are in a gym. */
   gymPlan: PlanState | null;
   prices: Record<VoicePlanKind, number>;
 }
