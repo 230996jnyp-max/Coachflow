@@ -23,6 +23,12 @@ export function parseKeys(...values: (string | undefined)[]): string[] {
  */
 export const helpChatKeys = (): string[] => parseKeys(process.env.GROQ_HELP_KEYS, process.env.GROQ_KEY_2, process.env.GROQ_KEY_3, process.env.GROQ_KEY_4);
 
+/**
+ * Keys for the voice assistant's speech-to-text (Whisper): the spare keys first (GROQ_VOICE_KEYS and/or GROQ_KEY_2/3/4, which the help
+ * chat shares), with the main keys only as a last resort when no spare key works.
+ */
+export const voiceKeys = (): string[] => parseKeys(process.env.GROQ_VOICE_KEYS, process.env.GROQ_KEY_2, process.env.GROQ_KEY_3, process.env.GROQ_KEY_4);
+
 export const groqKeys = (): string[] => parseKeys(process.env.GROQ_API_KEYS, process.env.GROQ_API_KEY);
 
 /**

@@ -9,8 +9,9 @@ import { money, type VoiceAccessView, type VoicePlanKind } from "@/lib/voicePlan
 
 /**
  * The voice assistant: a mic button, a typed box and the reply. One component for everyone; the server decides what each person can do.
- *  - Mic: the browser's speech recognition (Chrome on desktop and Android). It does not work reliably in the iPhone app yet,
- *    so the typed box is always there.
+ *  - Mic: tap once and speak. The phone records a few seconds, stops by itself when you go quiet, and the server turns it into words
+ *    with Whisper large-v3 (so it works in every browser and in the iPhone app). Under-18s, or if that service isn't available, use the
+ *    browser's own speech recognition (Chrome on desktop and Android) instead. The typed box is always there.
  *  - Reply: shown on screen and read aloud with the browser's text to speech.
  *  - Booking, moving and cancelling are read back with Confirm and Cancel buttons; nothing changes until Confirm is tapped.
  *  - Coaches and gym owners see what asking in their own words costs (S$10 a coach, S$30 a whole gym) and can buy or manage it here.
@@ -43,6 +44,21 @@ function getRecognition(): SpeechRecognitionType | null {
   return ((w.SpeechRecognition || w.webkitSpeechRecognition) as SpeechRecognitionType | undefined) ?? null;
 }
 
+/** Whether this browser can record the microphone to a file (needed for Whisper). */
+function canRecord(): boolean {
+  return typeof window !== "undefined" && typeof MediaRecorder !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
+}
+/** The best recording format this browser offers (Chrome and Firefox: webm; Safari and the iPhone app: mp4). */
+function recorderMime(): string | undefined {
+  for (const m of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]) if (MediaRecorder.isTypeSupported(m)) return m;
+  return undefined;
+}
+/** A take ends after this long, or this long after the person stops talking. */
+const MAX_TAKE_MS = 12_000;
+const QUIET_END_MS = 1_200;
+const NO_SPEECH_MS = 6_000;
+const SPEECH_LEVEL = 0.02;
+
 const noSubscribe = () => () => {};
 /** Back from Stripe checkout ("?voice=success"). */
 const backFromCheckout = () => new URLSearchParams(window.location.search).get("voice") === "success";
@@ -63,8 +79,13 @@ const PLACEHOLDER: Record<VoiceAccessView["speaker"], string> = {
 
 export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  // How the mic works here: "whisper" (record, then the server transcribes), "browser" (the browser's own recognition), or neither.
+  const [stt, setStt] = useState<"checking" | "whisper" | "browser" | "none">("checking");
+  const takeRef = useRef<{ stop: (reason: "manual" | "quiet" | "max" | "silent") => void } | null>(null);
   // Speech recognition exists only in some browsers; assume yes on the server, then ask the browser.
-  const supported = useSyncExternalStore(noSubscribe, () => getRecognition() !== null, () => true);
+  const browserSupported = useSyncExternalStore(noSubscribe, () => getRecognition() !== null, () => true);
+  const supported = stt === "whisper" || browserSupported;
   const justBought = useSyncExternalStore(noSubscribe, backFromCheckout, () => false);
   const [access, setAccess] = useState<VoiceAccessView | null>(null);
   const [typed, setTyped] = useState("");
@@ -86,6 +107,24 @@ export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
       });
     return () => {
       live = false;
+    };
+  }, []);
+
+  // Can this person use Whisper? (The server says no for under-18s and when it isn't set up; the browser must be able to record.)
+  useEffect(() => {
+    let live = true;
+    const fallback = () => (getRecognition() ? "browser" : "none");
+    if (!canRecord()) {
+      const t = setTimeout(() => setStt(fallback()), 0);
+      return () => clearTimeout(t);
+    }
+    fetch("/api/voice-assistant/transcribe", { credentials: "same-origin" })
+      .then((r) => (r.ok ? (r.json() as Promise<{ available?: boolean }>) : null))
+      .then((v) => live && setStt(v?.available ? "whisper" : fallback()))
+      .catch(() => live && setStt(fallback()));
+    return () => {
+      live = false;
+      takeRef.current?.stop("manual");
     };
   }, []);
 
@@ -142,7 +181,109 @@ export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
     [post],
   );
 
+  /** Records one spoken command, then has the server turn it into words. */
+  const recordWithWhisper = useCallback(async () => {
+    setError("");
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+    } catch {
+      setError("Microphone access was blocked. Allow the microphone for this site, or type a command instead.");
+      return;
+    }
+    const mime = recorderMime();
+    const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
+
+    // Level meter: ends the take when the person stops talking, and tells a silent take from a spoken one.
+    let heardSpeech = false;
+    let lastLoud = 0;
+    let reason = "manual" as "manual" | "quiet" | "max" | "silent";
+    const startedAt = Date.now();
+    let ctx: AudioContext | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    try {
+      const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AC) {
+        ctx = new AC();
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const buf = new Float32Array(analyser.fftSize);
+        timer = setInterval(() => {
+          analyser.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (const v of buf) sum += v * v;
+          const now = Date.now();
+          if (Math.sqrt(sum / buf.length) > SPEECH_LEVEL) {
+            heardSpeech = true;
+            lastLoud = now;
+          }
+          if (heardSpeech && now - lastLoud > QUIET_END_MS) take.stop("quiet");
+          else if (!heardSpeech && now - startedAt > NO_SPEECH_MS) take.stop("silent");
+          else if (now - startedAt > MAX_TAKE_MS) take.stop("max");
+        }, 100);
+      }
+    } catch {
+      ctx = null; // no level meter: the take ends on a tap or after the maximum
+    }
+    const hardStop = setTimeout(() => take.stop("max"), MAX_TAKE_MS + 500);
+
+    const take = {
+      stop: (why: "manual" | "quiet" | "max" | "silent") => {
+        if (recorder.state === "inactive") return;
+        reason = why;
+        recorder.stop();
+      },
+    };
+    takeRef.current = take;
+    const finished = new Promise<void>((resolve) => {
+      recorder.onstop = () => resolve();
+    });
+    recorder.start();
+    setListening(true);
+    await finished;
+    clearTimeout(hardStop);
+    if (timer) clearInterval(timer);
+    stream.getTracks().forEach((t) => t.stop());
+    void ctx?.close().catch(() => undefined);
+    takeRef.current = null;
+    setListening(false);
+
+    const blob = new Blob(chunks, { type: recorder.mimeType || mime || "audio/webm" });
+    // Nothing was said (or the take was a stray tap): don't send it.
+    if ((ctx && !heardSpeech) || blob.size < 1_500 || reason === "silent") {
+      setError("I didn't hear anything. Tap the mic and try again, or type a command.");
+      return;
+    }
+    setTranscribing(true);
+    try {
+      const fd = new FormData();
+      fd.append("audio", blob, "command");
+      const res = await fetch("/api/voice-assistant/transcribe", { method: "POST", body: fd, credentials: "same-origin" });
+      const json = (await res.json().catch(() => ({}))) as { transcript?: string; error?: string; code?: string };
+      if (!res.ok) {
+        // Whisper isn't available right now: use the browser's recognition from here on, if it has one.
+        if (res.status === 503 || res.status === 403 || res.status === 502 || res.status === 504) setStt(getRecognition() ? "browser" : "none");
+        throw new Error(json.error || "The voice service didn't answer. Type a command instead.");
+      }
+      const text = (json.transcript ?? "").trim();
+      if (!text) setError("I didn't catch that. Tap the mic and try again, or type a command.");
+      else send(text);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The voice service didn't answer. Type a command instead.");
+    } finally {
+      setTranscribing(false);
+    }
+  }, [send]);
+
   const toggleMic = useCallback(() => {
+    if (stt === "whisper") {
+      if (listening) takeRef.current?.stop("manual");
+      else void recordWithWhisper();
+      return;
+    }
     const Ctor = getRecognition();
     if (!Ctor) {
       setError("Voice recognition isn't supported in this browser. Type a command below instead.");
@@ -175,7 +316,7 @@ export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
       setListening(false);
       setError("Could not start the microphone. Type a command instead.");
     }
-  }, [listening, send]);
+  }, [stt, listening, send, recordWithWhisper]);
 
   const examples = examplesFor(access);
   const pending = result?.confirm;
@@ -183,9 +324,9 @@ export function VoiceAssistant({ onChanged }: { onChanged?: () => void }) {
   return (
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={toggleMic} variant={listening ? "danger" : "secondary"} disabled={busy}>
+        <Button onClick={toggleMic} variant={listening ? "danger" : "secondary"} disabled={busy || transcribing || stt === "checking"}>
           {listening ? <MicOff size={16} /> : <Mic size={16} />}
-          {listening ? "Listening… tap to stop" : "Voice assistant"}
+          {listening ? "Listening… tap to stop" : transcribing ? "Working out what you said…" : "Voice assistant"}
         </Button>
         <span className="text-xs text-muted">
           {supported ? "Tap the mic and speak, or type a command below." : "Voice recognition isn't supported in this browser. Type a command below instead."}

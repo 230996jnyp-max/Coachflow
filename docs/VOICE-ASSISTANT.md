@@ -107,6 +107,16 @@ When the parser doesn't know what was said and the person has Claude (`claude-ha
 - `GET /api/voice-plan`: what the signed-in person gets. `POST /api/voice-plan { action: "checkout" | "portal", kind: "COACH" | "GYM" }`.
 - Checkout returns to `/trainer?voice=success` or `/gym-admin?voice=success`. A late payment keeps Claude until the paid month ends.
 
+## Speech to text (Whisper)
+
+The mic turns speech into text with **OpenAI Whisper large-v3, served by Groq** (`whisper-large-v3`, ~US$0.111 per audio hour, roughly US$0.0003 per command), and the text then goes through the same parser as typing. The browser's own SpeechRecognition is the fallback.
+
+- Client (`VoiceAssistant.tsx`): `GET /api/voice-assistant/transcribe` says `{ available, model }` (false with no keys, or for under-18s). If available the mic uses `getUserMedia` + `MediaRecorder` (webm/opus, or mp4 on Safari/iPhone), a level meter stops it after 1.2 s of quiet, 6 s of no speech, or 12 s total, then uploads the clip. If the upload answers 503/403/502/504 the component switches to the browser's recognition.
+- Server (`api/voice-assistant/transcribe/route.ts`, `lib/server/whisper.ts`): same-origin + signed in, **under-18s refused (403 `minor`)**, 503 `no_stt` with no keys, 2 MB limit, file type checked by its first bytes (`sniffAudio`), 20 a minute / 400 a day per person and 1800 a day overall. The recording is never stored or logged.
+- Accuracy: English, temperature 0, a vocabulary prompt of command words (no names). `cleanTranscript` drops Whisper's invented text on silence (low speech probability, repeats, "Thank you", "Thanks for watching").
+- Keys (`aiKeys.voiceKeys`): `GROQ_VOICE_KEYS`, else the spare keys `GROQ_KEY_2/3/4`, tried first; the main `GROQ_API_KEY(S)` are only a last resort. A key that is rate limited or rejected is skipped for a while.
+- Tests (scratchpad, not in git): `unit_whisper.mts`, `e2e_whisper.mjs` (stand-in Groq via `GROQ_FAKE_AUDIO_URL`, local test mode only), `e2e_whisper_nokey.mjs`.
+
 ## Code
 
 - `src/lib/voice/parse.ts`: the parser (Asia/Singapore days and times), role-aware so a client can never produce a coach's command.
