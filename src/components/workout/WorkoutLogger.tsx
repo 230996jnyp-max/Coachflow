@@ -1,7 +1,7 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { NumberInput } from "@/components/NumberInput";
+import { DurationInput } from "./DurationInput";
 import {
   ArrowDown,
   ArrowUp,
@@ -54,7 +54,7 @@ import {
   useNow,
 } from "@/lib/store";
 import type { Exercise, PRKind, SetType, Workout, WorkoutExercise, WorkoutSet } from "@/lib/types";
-import { cn, fmtClock, fmtDurationShort, fmtVolume, weightUnit } from "@/lib/utils";
+import { cn, fmtClock, fmtHoursMinutes, fmtVolume, parseRestInput, weightUnit } from "@/lib/utils";
 import { CoachEyeCard } from "./CoachEyeCard";
 import { RecapModal } from "./RecapModal";
 import { FeelingCard } from "./FeelingCard";
@@ -68,6 +68,15 @@ function LiveTimer({ since }: { since: string }) {
   return <span className="tabular-nums">{fmtClock((now.getTime() - parseISO(since).getTime()) / 1000)}</span>;
 }
 
+/** The quick-pick rest times, and the range a typed (custom) rest time may be in, in seconds. */
+const REST_PRESETS = [30, 45, 60, 90, 120, 150, 180, 240, 300];
+const REST_MIN = 5;
+const REST_MAX = 1800;
+const restOk = (text: string) => {
+  const s = parseRestInput(text);
+  return s !== undefined && s >= REST_MIN && s <= REST_MAX;
+};
+
 export function WorkoutLogger({ workoutId }: { workoutId: string }) {
   const { db, user, unit, exMap, isTrainer } = useViewer();
   const router = useRouter();
@@ -77,6 +86,11 @@ export function WorkoutLogger({ workoutId }: { workoutId: string }) {
   const [rest, setRest] = useState<RestState | null>(null);
   const [restOn, setRestOn] = useState(true);
   const [restSec, setRestSec] = useState<number>(db.settings.restSeconds);
+  // The Settings default is the starting value. If it is not one of the quick picks, it starts in the Custom box.
+  const [restCustom, setRestCustom] = useState(() => !REST_PRESETS.includes(db.settings.restSeconds));
+  const [restText, setRestText] = useState(() => fmtClock(db.settings.restSeconds));
+  const [dateError, setDateError] = useState<string | null>(null);
+  const [durationError, setDurationError] = useState<string | null>(null);
   const [showRpe, setShowRpe] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
   const [hint, setHint] = useState<{ weId: string; msg: string } | null>(null);
@@ -211,7 +225,8 @@ export function WorkoutLogger({ workoutId }: { workoutId: string }) {
     setSummary(true);
   };
 
-  const exitTo = () => router.push(isTrainer && w.clientId !== user.id ? `/clients/${w.clientId}` : "/workout");
+  // A coach's own workout goes back to My training; one logged for a client goes back to that client.
+  const exitTo = () => router.push(isTrainer ? (w.clientId !== user.id ? `/clients/${w.clientId}` : "/my-training") : "/workout");
 
 
   return (
@@ -258,7 +273,7 @@ export function WorkoutLogger({ workoutId }: { workoutId: string }) {
           )}
           {client && isTrainer && <ClientFocusBadge clientId={w.clientId} />}
           <Badge className={w.loggedBy === "TRAINER" ? "border-accent/30 bg-accent/15 text-accent" : undefined}>
-            Logged by {w.loggedBy === "TRAINER" ? "Trainer" : "Client"}
+            Logged by {isTrainer && w.clientId === user.id ? "you" : w.loggedBy === "TRAINER" ? "Trainer" : "Client"}
           </Badge>
           {!isActive && <Badge className="border-success/30 bg-success/15 text-success">Completed</Badge>}
           {w.groupId && <Badge className="border-accent/30 bg-accent/15 text-accent">Group class</Badge>}
@@ -268,7 +283,7 @@ export function WorkoutLogger({ workoutId }: { workoutId: string }) {
           <div className="rounded-xl bg-field py-2">
             <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Duration</div>
             <div className="text-lg font-bold">
-              {w.liveStartedAt ? <LiveTimer since={w.liveStartedAt} /> : fmtDurationShort(w.durationSec)}
+              {w.liveStartedAt ? <LiveTimer since={w.liveStartedAt} /> : fmtHoursMinutes(Math.round(w.durationSec / 60))}
             </div>
           </div>
           <div className="rounded-xl bg-field py-2">
@@ -294,13 +309,22 @@ export function WorkoutLogger({ workoutId }: { workoutId: string }) {
         {detailsOpen && (
         <>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Date & time">
+          <Field label="Date & time" error={dateError}>
             <Input
               type="datetime-local"
               value={format(parseISO(w.startedAt), "yyyy-MM-dd'T'HH:mm")}
+              max={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
               onChange={(e) => {
                 const d = new Date(e.target.value);
-                if (!Number.isNaN(d.getTime())) up((x) => ({ ...x, startedAt: d.toISOString() }));
+                if (Number.isNaN(d.getTime())) return;
+                // A workout can't be dated in the future: typing one puts it back to now.
+                if (d.getTime() > Date.now()) {
+                  setDateError("That date is in the future. Choose today's date or an earlier one.");
+                  up((x) => ({ ...x, startedAt: new Date().toISOString() }));
+                  return;
+                }
+                setDateError(null);
+                up((x) => ({ ...x, startedAt: d.toISOString() }));
               }}
             />
           </Field>
@@ -308,8 +332,8 @@ export function WorkoutLogger({ workoutId }: { workoutId: string }) {
             <GymSelect value={w.gymId ?? ""} onChange={(v) => up((x) => ({ ...x, gymId: v || null }))} noneLabel="No gym / home" />
           </Field>
           {!w.liveStartedAt && (
-            <Field label="Duration (minutes)" hint="Back-dated logs use a manual duration.">
-              <NumberInput label="Duration (min)" min={1} max={1440} allowEmpty placeholder="60" value={w.durationSec ? Math.round(w.durationSec / 60) : undefined} onChange={(v) => up((x) => ({ ...x, durationSec: (v ?? 0) * 60 }))} />
+            <Field label="Duration" hint="Type 1h 30m, 1:30 or minutes (90). Back-dated logs use a manual duration." error={durationError}>
+              <DurationInput label="Duration" placeholder="60" minutes={w.durationSec ? Math.round(w.durationSec / 60) : undefined} onError={setDurationError} onChange={(v) => up((x) => ({ ...x, durationSec: (v ?? 0) * 60 }))} />
             </Field>
           )}
           <Field label="Session notes">
@@ -328,14 +352,48 @@ export function WorkoutLogger({ workoutId }: { workoutId: string }) {
           <Toggle checked={showRpe} onChange={setShowRpe} label="Show RPE column" />
           {restOn && (
             <div className="sm:col-span-2">
-              <Field label="Rest duration">
-                <Select value={restSec} onChange={(e) => setRestSec(Number(e.target.value))}>
-                  {[30, 45, 60, 90, 120, 150, 180, 240, 300].map((s) => (
-                    <option key={s} value={s}>
-                      {fmtClock(s)}
-                    </option>
-                  ))}
-                </Select>
+              <Field
+                label="Rest duration"
+                hint={restCustom ? "Type minutes:seconds (1:45) or seconds (105). This workout only." : undefined}
+                error={restCustom && !restOk(restText) ? `Enter a time from ${fmtClock(REST_MIN)} to ${fmtClock(REST_MAX)}, like 1:45 or 105.` : null}
+              >
+                <div className="flex gap-2">
+                  <Select
+                    className="min-w-0 flex-1"
+                    value={restCustom ? "custom" : restSec}
+                    onChange={(e) => {
+                      if (e.target.value === "custom") {
+                        setRestCustom(true);
+                        setRestText(fmtClock(restSec));
+                      } else {
+                        setRestCustom(false);
+                        setRestSec(Number(e.target.value));
+                      }
+                    }}
+                  >
+                    {REST_PRESETS.map((s) => (
+                      <option key={s} value={s}>
+                        {fmtClock(s)}
+                      </option>
+                    ))}
+                    <option value="custom">Custom…</option>
+                  </Select>
+                  {restCustom && (
+                    <Input
+                      aria-label="Custom rest time"
+                      className="shrink-0 text-center tabular-nums"
+                      style={{ width: "7rem" }}
+                      value={restText}
+                      placeholder="1:45"
+                      onChange={(e) => {
+                        setRestText(e.target.value);
+                        const s = parseRestInput(e.target.value);
+                        if (s !== undefined && s >= REST_MIN && s <= REST_MAX) setRestSec(s);
+                      }}
+                      onBlur={() => setRestText(fmtClock(restOk(restText) ? parseRestInput(restText)! : restSec))}
+                    />
+                  )}
+                </div>
               </Field>
             </div>
           )}

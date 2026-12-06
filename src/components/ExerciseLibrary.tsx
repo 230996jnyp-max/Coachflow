@@ -173,7 +173,7 @@ export function ExerciseBrowser({ exercises, selectable, selected = [], onToggle
 
         {/* Sport / focus */}
         {(baseSports.length > 0 || sports.length > 1) && (
-          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1" aria-label="Sport">
+          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 md:flex-wrap md:overflow-x-visible" aria-label="Sport">
             {baseSports.length > 1 && (
               <button onClick={() => choose("base")} className={pillClass(eff === "base")}>
                 {baseLabel}
@@ -209,7 +209,7 @@ export function ExerciseBrowser({ exercises, selectable, selected = [], onToggle
         )}
 
         {subs.length > 1 && (
-          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1" aria-label="Type of exercise">
+          <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 md:flex-wrap md:overflow-x-visible" aria-label="Type of exercise">
             {["All", ...subs].map((x) => (
               <button key={x} onClick={() => setSub(x)} className={cn("min-h-8 shrink-0 rounded-full px-3 text-[11px] font-semibold transition-colors", sub === x ? "bg-accent/20 text-accent" : "bg-field text-muted hover:text-ink")}>
                 {x === "All" ? "All types" : x}
@@ -218,7 +218,7 @@ export function ExerciseBrowser({ exercises, selectable, selected = [], onToggle
           </div>
         )}
 
-        <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
+        <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 md:flex-wrap md:overflow-x-visible">
           {(["All", ...MUSCLES] as const).map((m) => (
             <button key={m} onClick={() => setMuscle(m)} className={pillClass(muscle === m)}>
               {m}

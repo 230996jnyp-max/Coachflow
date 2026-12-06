@@ -385,12 +385,21 @@ export async function loadTraining(me: UserRow, since?: Date, recentDays?: numbe
 }
 
 /* ---------------- Writes ---------------- */
+/** How far ahead of the server clock a workout's date may be (phones' clocks differ a little). */
+const FUTURE_GRACE_MS = 5 * 60_000;
+
 export async function putWorkout(me: UserRow, raw: unknown, mode: "upsert" | "insert-only" = "upsert"): Promise<Workout> {
   let w = parseWorkout(raw);
   const allowed = await writableClientIds(me);
   if (!allowed.includes(w.clientId)) throw forbidden("You can't log workouts for this person.");
   const d = await db();
   const [existing] = await d.select().from(workouts).where(eq(workouts.id, w.id)).limit(1);
+  // A workout can't be dated in the future (a few minutes of phone-clock difference is allowed). One that is already saved with a
+  // later date is left alone: only a new workout, or a change of its date, is refused.
+  const startMs = new Date(w.startedAt).getTime();
+  if (startMs > Date.now() + FUTURE_GRACE_MS && existing?.startedAt.getTime() !== startMs) {
+    throw badRequest("A workout can't be dated in the future. Choose today's date or an earlier one.");
+  }
   if (existing) {
     if (mode === "insert-only") return w;
     if (existing.clientId !== w.clientId || !allowed.includes(existing.clientId)) throw forbidden();
