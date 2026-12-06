@@ -71,7 +71,7 @@ export interface VoiceBookingOut {
   focus: string;
 }
 
-function toLocalParts(iso: string, offsetMin: number): { dateLocal: string; timeLocal: string } {
+export function toLocalParts(iso: string, offsetMin: number): { dateLocal: string; timeLocal: string } {
   const local = new Date(new Date(iso).getTime() + offsetMin * 60000);
   return {
     dateLocal: local.toISOString().slice(0, 10),
@@ -79,7 +79,7 @@ function toLocalParts(iso: string, offsetMin: number): { dateLocal: string; time
   };
 }
 
-function toVoiceBooking(
+export function toVoiceBooking(
   b: ReturnType<typeof toBooking>,
   name: string,
   offsetMin = 480,
@@ -132,7 +132,7 @@ export async function findClient(me: UserRow, spoken?: string): Promise<{ row: U
   return null;
 }
 
-function isAmbiguous(
+export function isAmbiguous(
   r: unknown,
 ): r is { ambiguous: string[] } {
   return !!r && typeof r === "object" && "ambiguous" in (r as Record<string, unknown>);
@@ -303,7 +303,7 @@ export async function bookClient(me: UserRow, cmd: ParsedCommand) {
 }
 
 /** Resolve a booking to cancel / move: by client + day/time, or the client's next upcoming session. */
-async function resolveBooking(me: UserRow, cmd: ParsedCommand) {
+export async function resolveBooking(me: UserRow, cmd: ParsedCommand) {
   const schedule = await loadSchedule(me);
   let list = schedule.bookings.filter((b) => (b.status === "PENDING" || b.status === "CONFIRMED"));
   if (cmd.clientName) {
@@ -321,7 +321,9 @@ async function resolveBooking(me: UserRow, cmd: ParsedCommand) {
     // to a different session — that would cancel/move the wrong booking.
     return { error: "I couldn't find a session at that day and time." };
   } else if (cmd.date) {
-    const hit = list.filter((b) => b.start.slice(0, 10) === cmd.date).sort((a, b) => a.start.localeCompare(b.start))[0];
+    // The coach's local day, not the UTC date (a 7 am session in Singapore is the previous day in UTC).
+    const offset = (await rulesFor(me.id)).utcOffsetMin;
+    const hit = list.filter((b) => toLocalParts(b.start, offset).dateLocal === cmd.date).sort((a, b) => a.start.localeCompare(b.start))[0];
     if (hit) return { booking: hit };
     return { error: "I couldn't find a session on that day." };
   }
@@ -456,7 +458,7 @@ export async function traineeCredits(me: UserRow) {
 
 /** 3 (trainee) — Book a session with my own coach. Same rules as POST /api/bookings for a client:
  *  notice period, open slot, credits left, no overlap, travel buffer (not waived for clients). */
-export async function bookOwnSession(me: UserRow, cmd: ParsedCommand) {
+export async function bookOwnSession(me: UserRow, cmd: ParsedCommand, opts: { dryRun?: boolean } = {}) {
   const coach = await coachOf(me);
   if (!coach) return { error: "You don't have a coach assigned yet, so there's no one to book with. Link a coach first, then try again." };
   if (!cmd.date) return { error: "Which day? Say a day and a time, like Tuesday 6pm." };
@@ -481,6 +483,8 @@ export async function bookOwnSession(me: UserRow, cmd: ParsedCommand) {
   if (await hasConflict(coach.id, start, end)) return { error: "That time overlaps another session." };
   const travel = await travelCheck(coach.id, start, end, requestLoc({ gymId, customGym: customGym || undefined }), rules, undefined, false);
   if (travel) return { error: travel };
+  // The voice assistant reads the booking back first; it books (with every check run again) only after the client taps Confirm.
+  if (opts.dryRun) return { preview: { coachName: coach.name, when: await whenText(coach.id, start), location: gymId ? (schedule.gyms.find((g) => g.id === gymId)?.name ?? "your gym") : customGym } };
 
   const d = await db();
   const id = `b_${randomUUID()}`;
@@ -523,12 +527,13 @@ function setsFromPlan(plan: { exerciseId: string; sets: number; weight?: number;
 /** 4a (trainee) — "Start my workout": an ACTIVE workout, from today's assignment if one is undone, else a blank one. */
 export async function startOwnWorkout(me: UserRow) {
   const training = await loadTraining(me, undefined, 30);
-  const active = training.workouts.filter((w) => w.status === "ACTIVE").sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+  // Only the speaker's own workouts: a coach's list also holds their clients' (a live floor session is not "my workout").
+  const active = training.workouts.filter((w) => w.status === "ACTIVE" && w.clientId === me.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
   if (active) return { error: `You already have a workout in progress: ${active.title}. Open it to continue, or say "finish my workout" when you're done.`, workoutId: active.id };
   const coach = await coachOf(me);
   const rules = await rulesFor(coach?.id ?? me.id);
   const todayKey = todayKeyFor(rules.utcOffsetMin);
-  const assignments = await loadAssignments(me);
+  const assignments = (await loadAssignments(me)).filter((a) => a.clientId === me.id);
   const assignment = assignments
     .filter((a) => a.date === todayKey && !isAssignmentDone(a, training.workouts))
     .sort((a, b) => a.title.localeCompare(b.title))[0] ?? null;
@@ -547,7 +552,7 @@ export async function startOwnWorkout(me: UserRow) {
       status: "ACTIVE",
       gymId: profile.defaultGymId ?? null,
       notes: "",
-      loggedBy: "CLIENT",
+      loggedBy: me.role === "CLIENT" ? "CLIENT" : "TRAINER",
       loggedById: me.id,
       ...(assignment?.templateId ? { templateId: assignment.templateId } : {}),
       ...(assignment ? { assignmentId: assignment.id } : {}),
@@ -562,7 +567,7 @@ export async function startOwnWorkout(me: UserRow) {
  *  mirroring finishWorkout() in src/lib/store.ts (duration from live start, empty sets dropped). */
 export async function finishOwnWorkout(me: UserRow) {
   const training = await loadTraining(me, undefined, 30);
-  const active = training.workouts.filter((w) => w.status === "ACTIVE").sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+  const active = training.workouts.filter((w) => w.status === "ACTIVE" && w.clientId === me.id).sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
   if (!active) return { error: "You don't have a workout in progress. Say \"start my workout\" first." };
   const live = active.liveStartedAt ? Math.round((Date.now() - new Date(active.liveStartedAt).getTime()) / 1000) : active.durationSec;
   const durationSec = Math.max(60, live);
@@ -582,14 +587,16 @@ export async function traineeProgress(me: UserRow) {
   const week = weeklyBuckets(done, new Map(), 1, now)[0] ?? { workouts: 0, sets: 0 };
   const streak = weekStreak(done, now);
   const latest = done.length ? done[done.length - 1] : null;
-  const latestWeight = body.metrics.find((m) => m.weightKg !== undefined) ?? null;
+  // Own check-ins only (a coach's list also holds their clients').
+  const mineMetrics = body.metrics.filter((m) => m.clientId === me.id);
+  const latestWeight = mineMetrics.find((m) => m.weightKg !== undefined) ?? null;
   return {
     thisWeek: { workouts: week.workouts, sets: week.sets },
     streakWeeks: streak,
     totalWorkouts: done.length,
     latestWorkout: latest ? { title: latest.title, date: latest.startedAt.slice(0, 10), sets: workoutSetCount(latest) } : null,
     latestWeight: latestWeight ? { kg: latestWeight.weightKg, date: latestWeight.date } : null,
-    checkIns: body.metrics.length,
+    checkIns: mineMetrics.length,
   };
 }
 
@@ -605,10 +612,10 @@ export async function logOwnWeight(me: UserRow, cmd: ParsedCommand) {
   if (cmd.weightKg === undefined) return { error: "What is your weight? Say, for example, \"log my weight 72.5\"." };
   const rules = await rulesFor(me.id);
   const date = todayKeyFor(rules.utcOffsetMin);
-  const m = await putMetric(me, { id: `m_${randomUUID()}`, clientId: me.id, date, weightKg: cmd.weightKg, loggedBy: "CLIENT" });
-  // Compare with the check-in before this one, so the reply can say which way it went.
+  const m = await putMetric(me, { id: `m_${randomUUID()}`, clientId: me.id, date, weightKg: cmd.weightKg, loggedBy: me.role === "CLIENT" ? "CLIENT" : "TRAINER" });
+  // Compare with the check-in before this one, so the reply can say which way it went (own check-ins only).
   const body = await loadBody(me);
-  const earlier = body.metrics.filter((x) => x.id !== m.id && x.weightKg !== undefined).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+  const earlier = body.metrics.filter((x) => x.clientId === me.id && x.id !== m.id && x.weightKg !== undefined).sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
   return { weight: { kg: cmd.weightKg, date }, previous: earlier ? { kg: earlier.weightKg as number, date: earlier.date } : null };
 }
 

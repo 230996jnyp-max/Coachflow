@@ -56,7 +56,7 @@ Files in `C:\Users\leome\coachflow-android`:
 > Your data is yours. You can delete your account and everything in it, any time, from Settings.
 
 **Category:** Health & Fitness. **Tags:** fitness, workout log, personal trainer.
-**Contact email:** c.darshstrength@gmail.com. **Website:** https://coachflow.pro. **Privacy policy:** https://coachflow.pro/privacy.
+**Contact email:** c.darshstrength@gmail.com. **Website:** https://coachflow.pro. **Support page:** https://coachflow.pro/support. **Privacy policy:** https://coachflow.pro/privacy.
 **Account deletion URL (required):** https://coachflow.pro/delete-account
 
 ### Answers for the Play Console forms
@@ -113,7 +113,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\openjdk\jdk-21.0.8"; $env:ANDROID_HOM
 - **Screenshots:** `C:\Users\leome\coachflow-android\store-assets\ios-screenshots-6.9in` (seven, 1320x2868, the iPhone 6.9-inch size that Apple scales down for smaller phones).
 - **Name:** CoachFlow. **Subtitle (30):** Workouts, bookings, progress. **Category:** Health & Fitness. **Keywords (100):** personal trainer,workout log,gym,fitness,coach,booking,progress,nutrition,client
 - **Description:** use the Play Store full description above (drop the "PayNow or card payments" line if you want the lowest review risk).
-- **Support URL / Privacy policy URL:** https://coachflow.pro and https://coachflow.pro/privacy. **Account deletion:** in-app, plus https://coachflow.pro/delete-account.
+- **Support URL / Privacy policy URL:** https://coachflow.pro/support and https://coachflow.pro/privacy. **Account deletion:** in-app, plus https://coachflow.pro/delete-account.
 - **Age rating:** answer "Frequent/Intense" none; user-generated content/messaging yes; result about 12+. Set the minimum age to 13.
 - **App Privacy labels:** the same list as the Play "Data safety" section above: contact info, health and fitness, photos, user content (messages), identifiers, purchases (payment history). All "linked to the user", none "used for tracking".
 - **Export compliance:** the app only uses standard HTTPS, so it is exempt (already set in the app).

@@ -33,6 +33,14 @@ export type VoiceIntent =
   | "log-weight"
   | "last-workout"
   | "plan-today"
+  // Coach side, added for coaches and gyms.
+  | "next-up"
+  | "low-credits"
+  // Gym owner / admin side (each needs a gym permission, checked on the server).
+  | "gym-today"
+  | "class-fill"
+  | "coach-performance"
+  | "gym-money"
   | "unknown";
 
 /** Which side of the app the speaker is on. The parser is role-aware so a
@@ -211,6 +219,53 @@ export function parseVoiceCommand(raw: string, now = new Date(), role: VoiceRole
     return { intent: "unknown", text };
   }
 
+  // A coach's, owner's or gym admin's OWN training (My training). Checked first, and each one needs "my" or "own" so a client's weight or
+  // workout ("show Sarah's progress", "add Sarah's weight") can never be read as the coach's.
+  if (/\b(log|record|enter|add|save|note)\b.*\b(my|own)\b.*\bweight\b|\bi\s+weigh\b|\bi'?m\s+weighing\b|\bmy weight is\b/.test(lower)) {
+    const n = /(\d{1,3}(?:[.,]\d{1,2})?)\s*(kg|kgs|kilos?|kilograms?|lbs?|pounds?)?\b/.exec(lower);
+    if (!n) return { intent: "log-weight", text };
+    const num = Number(n[1].replace(",", "."));
+    const lbs = /^(lbs?|pounds?)$/.test(n[2] ?? "");
+    const kg = Math.round((lbs ? num / 2.20462 : num) * 10) / 10;
+    return kg >= 20 && kg <= 400 ? { intent: "log-weight", weightKg: kg, text } : { intent: "log-weight", weightBad: true, text };
+  }
+  if (/\b(finish|complete|end|done with|log)\b.*\b(my|own)\b.*\b(workout|training)\b/.test(lower)) return { intent: "finish-workout", text };
+  if (/\b(start|begin)\b.*\b(my|own)\b.*\b(workout|training)\b/.test(lower)) return { intent: "start-workout", text };
+  if (/\b(my|own)\s+(last|previous|latest|most recent)\s+(workout|training)\b|\bwhat did i (do|train|lift)\b/.test(lower)) return { intent: "last-workout", text };
+  if (/\bmy (own )?(progress|training stats)\b|\bhow am i doing\b|\bhow'?s my training\b|\bmy training (progress|this week)\b/.test(lower)) return { intent: "my-progress", text };
+
+  // Gym owner / admin — checked first: these mention the gym or the team, and would otherwise read as a coach's own day.
+  if (/\bhow much (money )?(did|have) (we|the gym) (take|taken|make|made|earn|earned|bring|brought)\b|\b(gym'?s? )?(revenue|takings|income|turnover)\b|\bhow much did we (take|make)\b/.test(lower)) {
+    return { intent: "gym-money", text };
+  }
+  if (/\bhow (did|are|have|is) (the |my |our )?(coaches|team|trainers)\b|\b(coach|coaches|team|trainer)'?s? performance\b|\bwhich coach (did|has|had|is)\b|\bbest coach\b/.test(lower)) {
+    return { intent: "coach-performance", text };
+  }
+  if (/\bhow full\b|\bhalf full\b|\bunder[- ]?filled\b|\bclass(es)? (fill|bookings|occupancy)\b|\bhow many (people )?(are )?(booked|signed up|in)\b.*\bclass\b|\bclass(es)? (under|below|less than) half\b/.test(lower)) {
+    return { intent: "class-fill", date: parseDay(lower, today), text };
+  }
+  if (/\b(across|at|in) the gym\b|\bwhole gym\b|\bwho'?s free\b|\bwho is free\b|\bwhich coach(es)? (is|are) free\b|\ball (the )?coaches\b|\bevery coach\b/.test(lower)) {
+    return { intent: "gym-today", date: parseDay(lower, today), text };
+  }
+
+  // "Who's running low on credits?" / "Who's almost out of sessions?"
+  if (/\b(low|running low|running out|almost out|nearly out)\b.*\b(credits?|sessions?)\b|\bwho needs (to )?(top up|topping up|a top-up|more credits)\b|\bfew credits\b/.test(lower)) {
+    return { intent: "low-credits", text };
+  }
+  // "Who's next?" / "What's my next session?"
+  if (/\bwho'?s next\b|\bwho is next\b|\b(my )?next (session|client|booking|appointment)\b|\bwho do i have next\b/.test(lower)) {
+    return { intent: "next-up", text };
+  }
+  // "How is Alice doing?" / "How's Dan getting on?"
+  const howIs = /\bhow(?: is|'s| has)\s+([a-z][a-z.'-]*(?:\s+[a-z][a-z.'-]*)?)\s+(?:doing|getting on|going|been doing|progressing|been)\b/.exec(lower);
+  if (howIs && !/^(my|the|it|everyone|everything|today|business|the gym)$/.test(howIs[1])) {
+    return { intent: "client", clientName: cleanName(howIs[1]), text };
+  }
+  // A coach's day on another date: "What's on tomorrow?" / "My schedule for Friday"
+  if (/\bwhat'?s on\b|\bwhat is on\b|\bmy (schedule|day|sessions)\b|\bschedule for\b/.test(lower) && parseDay(lower, today) && !/\btoday\b/.test(lower)) {
+    return { intent: "today", date: parseDay(lower, today), text };
+  }
+
   // 1 — "What's my day look like?" / "What sessions do I have today?"
   if (
     /\b(what'?s my day|what does my day look like|how does my day look|what'?s on today|what sessions|my sessions today|today'?s sessions|what do i have today|show my day|what'?s my schedule)\b/.test(lower)
@@ -277,6 +332,32 @@ export const EXAMPLE_COMMANDS = [
   "Show me Sarah",
   "Cancel Sarah's session",
   "Move Sarah to Thursday 7pm",
+];
+
+/** Coach examples (shown in the coach's assistant). */
+export const COACH_EXAMPLE_COMMANDS = [
+  "What's my day look like?",
+  "Who's next?",
+  "How is Sarah doing?",
+  "Book Sarah for Tuesday 6pm",
+  "Move Sarah to Thursday 7pm",
+  "Cancel Sarah's session",
+  "Who hasn't paid this week?",
+  "Who's running low on credits?",
+  // Their own training (My training)
+  "Start my workout",
+  "Log my weight 72.5",
+  "Show my progress",
+];
+
+/** Gym owner / admin examples (only the ones their gym role allows are shown). */
+export const GYM_EXAMPLE_COMMANDS: { text: string; needs: "today" | "classes" | "performance" | "money" }[] = [
+  { text: "What's on across the gym today?", needs: "today" },
+  { text: "Who's free now?", needs: "today" },
+  { text: "How full is tonight's HIIT?", needs: "classes" },
+  { text: "Which classes are under half full this week?", needs: "classes" },
+  { text: "How did the coaches do this month?", needs: "performance" },
+  { text: "How much did we take this month?", needs: "money" },
 ];
 
 /** Solo examples (people training on their own: no coach, no sessions, no credits). */

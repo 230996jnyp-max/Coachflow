@@ -87,6 +87,37 @@ export function parseClock(text: string): number | undefined {
   return Math.round(n * 60);
 }
 
+/** Minutes as hours and minutes, never hours alone and never minutes alone from an hour up: 45 → "45m", 60 → "1h 0m", 90 → "1h 30m". */
+export function fmtHoursMinutes(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
+}
+
+/**
+ * A workout length typed by hand, in minutes: "1h 30m", "1h30", "1:30" (hours:minutes), "2h", "45m" or plain minutes ("90").
+ * Returns whole minutes, or undefined if it isn't a length of time.
+ */
+export function parseDurationInput(text: string): number | undefined {
+  const t = text.trim().toLowerCase();
+  if (!t) return undefined;
+  let m = /^(\d+):([0-5]?\d)$/.exec(t);
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  if (/^\d+$/.test(t)) return Number(t);
+  m = /^(?:(\d+)\s*h(?:ou)?r?s?)?\s*(?:(\d+)\s*m(?:in(?:ute)?s?)?)?$/.exec(t);
+  if (m && (m[1] || m[2])) return Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0);
+  m = /^(\d+)\s*h(?:ou)?r?s?\s*(\d+)$/.exec(t); // "1h30"
+  if (m) return Number(m[1]) * 60 + Number(m[2]);
+  return undefined;
+}
+
+/** A rest time typed by hand: "1:45" (minutes:seconds, or h:mm:ss) or plain seconds ("105"). Seconds, or undefined if it isn't a time. */
+export function parseRestInput(text: string): number | undefined {
+  const t = text.trim();
+  if (/^\d+:[0-5]?\d(:[0-5]?\d)?$/.test(t)) return t.split(":").map(Number).reduce((acc, p) => acc * 60 + p, 0);
+  if (/^\d+(\.\d+)?$/.test(t)) return Math.round(Number(t));
+  return undefined;
+}
+
 /* ---------- Strength maths ---------- */
 /** Epley estimated one-rep max. */
 export function epley(weight: number, reps: number): number {

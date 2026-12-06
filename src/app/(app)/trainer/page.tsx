@@ -17,6 +17,8 @@ import { bookingLocation, StatusBadge, timeRange } from "@/components/booking/bo
 import { FeelingBadge } from "@/components/workout/FeelingCard";
 import { GymChip } from "@/components/gym/GymChip";
 import { HomeSlot } from "@/components/HomeSlot";
+import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
+import { MyTrainingCard } from "@/components/training/MyTrainingCard";
 import { Avatar, Button, Card, EmptyState, PageHeader, SectionTitle, Stat } from "@/components/ui";
 import { useViewer } from "@/lib/hooks";
 import { availableCredits } from "@/lib/scheduling";
@@ -47,7 +49,8 @@ export default function TrainerDashboard() {
   const pending = db.bookings.filter((b) => b.status === "PENDING").sort((a, b) => a.start.localeCompare(b.start));
   const active = clients.filter((c) => !c.profile.archived);
   const low = active.filter((c) => availableCredits(c.profile, db.bookings) <= 2);
-  const recentWorkouts = doneWorkouts(db.workouts).slice(-5).reverse();
+  // Clients' workouts only: the coach's own training is private and has its own place (My training).
+  const recentWorkouts = doneWorkouts(db.workouts).filter((w) => w.clientId !== user.id).slice(-5).reverse();
   const nameOf = (id: string) => db.users.find((u) => u.id === id)?.name ?? "Client";
 
   return (
@@ -55,6 +58,7 @@ export default function TrainerDashboard() {
       <PageHeader title={`${now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening"}, ${user.prefs?.nick || user.name.split(" ")[1] || user.name}`} subtitle={format(now, "EEEE d MMMM yyyy")} />
 
       <GymChip />
+      <VoiceAssistant />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Active clients" value={active.length} tone="accent" />
@@ -169,6 +173,10 @@ export default function TrainerDashboard() {
           </div>
         )}
       </section>
+      </HomeSlot>
+
+      <HomeSlot side="coach" id="mytraining">
+        <MyTrainingCard compact />
       </HomeSlot>
 
       {low.length > 0 && (

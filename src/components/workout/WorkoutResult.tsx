@@ -27,6 +27,8 @@ export function WorkoutResult({ workoutId, onEdit }: { workoutId: string; onEdit
   if (!w || !user) return null;
 
   const client = db.users.find((u) => u.id === w.clientId);
+  // A coach's own workout (My training): no client chip, and "Logged by you" instead of "by coach".
+  const ownStaff = isTrainer && w.clientId === user.id;
   const volume = workoutVolume(w, exMap);
   const sets = workoutSetCount(w);
   const pbs = w.exercises.reduce((n, we) => n + we.sets.filter((s) => s.done && s.pr?.length).length, 0);
@@ -53,14 +55,14 @@ export function WorkoutResult({ workoutId, onEdit }: { workoutId: string; onEdit
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {client && isTrainer && (
+          {client && isTrainer && !ownStaff && (
             <span className="inline-flex items-center gap-2 rounded-full bg-field py-1 pl-1 pr-3">
               <Avatar name={client.name} size={22} />
               <span className="font-semibold">{client.name}</span>
             </span>
           )}
           <Badge className="border-success/30 bg-success/15 text-success">Completed</Badge>
-          <Badge className={w.loggedBy === "TRAINER" ? "border-accent/30 bg-accent/15 text-accent" : undefined}>Logged by {w.loggedBy === "TRAINER" ? "coach" : "client"}</Badge>
+          <Badge className={w.loggedBy === "TRAINER" ? "border-accent/30 bg-accent/15 text-accent" : undefined}>Logged by {ownStaff ? "you" : w.loggedBy === "TRAINER" ? "coach" : "client"}</Badge>
           {w.groupId && <Badge className="border-accent/30 bg-accent/15 text-accent">Group class</Badge>}
           {w.imported && <Badge>Imported</Badge>}
         </div>

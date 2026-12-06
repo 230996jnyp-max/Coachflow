@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/server/auth";
 import { forbidden, readJson, route, assertSameOrigin, badRequest } from "@/lib/server/http";
 import { membershipOf } from "@/lib/server/gymOrg";
-import { gymPlanView, openGymPortal, requestCustomPlan, startGymCheckout } from "@/lib/server/gymPlan";
+import { confirmGymCheckout, gymPlanView, openGymPortal, requestCustomPlan, startGymCheckout } from "@/lib/server/gymPlan";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,6 +28,11 @@ export const POST = route(async (req) => {
   const { me, gym } = await owner();
   const origin = process.env.APP_URL || new URL(req.url).origin;
   if (body.action === "checkout") return NextResponse.json({ url: await startGymCheckout(me, gym, origin) });
+  // Back from Stripe Checkout: confirm the payment now instead of waiting for the webhook.
+  if (body.action === "confirm") {
+    const r = await confirmGymCheckout(gym, body.sessionId);
+    return NextResponse.json({ confirmed: r.confirmed });
+  }
   if (body.action === "portal") return NextResponse.json({ url: await openGymPortal(gym, origin) });
   if (body.action === "request-plan") {
     await requestCustomPlan(me, gym, body.note);

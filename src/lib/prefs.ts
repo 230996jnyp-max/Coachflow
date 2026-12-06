@@ -45,6 +45,7 @@ export const HOME_SECTIONS: Record<"client" | "coach", { id: string; label: stri
     { id: "activity", label: "Activity and attendance" },
     { id: "bookings", label: "Booking requests" },
     { id: "today", label: "Today's sessions" },
+    { id: "mytraining", label: "My training" },
     { id: "low", label: "Low on credits" },
     { id: "recent", label: "Recent client workouts" },
   ],
@@ -62,6 +63,8 @@ export interface Prefs {
   /** Confetti and milestone animations (on unless false). */
   celebrate?: boolean;
   home?: { client?: { hidden: string[]; order: string[] }; coach?: { hidden: string[]; order: string[] } };
+  /** A coach's, owner's or gym admin's own training goal: workouts a week (1 to 14; 3 when not set). Private to them. */
+  weeklyGoal?: number;
   /** Shown to the people they train with (or their coach). */
   bio?: string;
   nick?: string;
@@ -102,6 +105,7 @@ export function cleanPrefs(raw: unknown): Prefs {
     if (typeof q.from === "string" && typeof q.to === "string" && TIME.test(q.from) && TIME.test(q.to)) out.quiet = { from: q.from, to: q.to };
   }
   if (typeof r.celebrate === "boolean") out.celebrate = r.celebrate;
+  if (typeof r.weeklyGoal === "number" && Number.isFinite(r.weeklyGoal)) out.weeklyGoal = Math.min(14, Math.max(1, Math.round(r.weeklyGoal)));
   if (typeof r.bio === "string") out.bio = r.bio.trim().slice(0, 140);
   if (typeof r.nick === "string") out.nick = r.nick.trim().slice(0, 30);
   if (Array.isArray(r.tours)) out.tours = [...new Set(r.tours.filter((t): t is string => typeof t === "string" && (TOUR_IDS as readonly string[]).includes(t)))];

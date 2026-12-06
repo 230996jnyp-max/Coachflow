@@ -25,6 +25,7 @@ import { useViewer } from "@/lib/hooks";
 import { availableCredits, reservedCount } from "@/lib/scheduling";
 import { doneWorkouts, formatSet, PR_LABELS, weeklyBuckets, weekStreak, workoutSetCount, workoutVolume } from "@/lib/stats";
 import { startWorkout, useNow } from "@/lib/store";
+import { VoiceAssistant } from "@/components/voice/VoiceAssistant";
 import { fmtDurationShort, fmtVolume } from "@/lib/utils";
 
 /** A client with a coach sees sessions and credits; someone training on their own sees their own training (see PersonalHome). */
@@ -72,6 +73,7 @@ function ClientHome() {
     <div className="flex flex-col gap-8">
       <PageHeader title={`${hi}, ${user.prefs?.nick || user.name.split(" ")[0]}`} subtitle={profile ? `Goal: ${profile.goal}` : undefined} />
       <PasswordBanner />
+      <VoiceAssistant />
       <MoveRequests />
       <CoachCard />
       <IntakeCard />

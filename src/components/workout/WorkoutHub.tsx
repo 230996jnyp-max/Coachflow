@@ -175,7 +175,7 @@ export function WorkoutHub({ clientId }: { clientId: string }) {
                       <div className="truncate font-semibold">{w.title}</div>
                       <div className="mt-0.5 text-xs text-muted">
                         {fmtDurationShort(w.durationSec)} · {fmtVolume(workoutVolume(w, exMap), unit)} · {workoutSetCount(w)} sets
-                        {w.loggedBy === "TRAINER" && " · by trainer"}
+                        {w.loggedBy === "TRAINER" && !(isTrainer && w.clientId === user.id) && " · by trainer"}
                       </div>
                     </div>
                     <FeelingBadge feedback={w.feedback} />

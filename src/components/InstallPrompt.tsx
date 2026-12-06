@@ -27,7 +27,7 @@ export function InstallPrompt() {
     setSeen(true);
   };
   return (
-    <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-2xl md:bottom-4 md:left-auto md:right-4 md:w-96">
+    <div className="fixed left-3 right-[4.75rem] bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-2xl md:bottom-4 md:left-auto md:right-20 md:w-96">
       <div className="min-w-0 flex-1">
         <div className="text-sm font-bold">Add CoachFlow to your home screen</div>
         <div className="text-xs text-muted">Opens full-screen, like a normal app.</div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, ChevronRight, HelpCircle, Handshake, LogOut, Palette, ShieldCheck, Sparkles, UserRound, Dumbbell } from "lucide-react";
+import { Bell, ChevronRight, CreditCard, Gift, Globe, HelpCircle, Handshake, LogOut, Palette, ShieldCheck, Sparkles, UserRound, Dumbbell } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
@@ -16,6 +16,9 @@ const ICONS: Record<string, ReactNode> = {
   notifications: <Bell size={20} />,
   appearance: <Palette size={20} />,
   coaching: <Dumbbell size={20} />,
+  "public-page": <Globe size={20} />,
+  payments: <CreditCard size={20} />,
+  referrals: <Gift size={20} />,
   "ai-review": <Sparkles size={20} />,
   "my-coach": <Handshake size={20} />,
   administration: <ShieldCheck size={20} />,

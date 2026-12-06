@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { aiPlanView, openAiPlanPortal, startAiPlanCheckout } from "@/lib/server/aiPlan";
+import { aiPlanView, confirmAiPlanSession, openAiPlanPortal, startAiPlanCheckout } from "@/lib/server/aiPlan";
 import { requireUser } from "@/lib/server/auth";
 import { assertSameOrigin, badRequest, readJson, route } from "@/lib/server/http";
 
@@ -17,6 +17,8 @@ export const GET = route(async () => {
  * POST { action }
  *  checkout { plan: "TRAINER" | "ASSISTANT" | "BOTH" }  buy a plan (Stripe Checkout, charged today: no free trial) or, if they already
  *                                                       have one feature, move to the bundle. Answers { url } or { changed: true }.
+ *  confirm { sessionId }                                back from Checkout: reads their own paid session from Stripe and unlocks the plan at
+ *                                                       once (the webhook does the same a moment later). Answers { confirmed, plan }.
  *  portal                                               Stripe's page to change the card, see invoices or cancel. Answers { url }.
  */
 export const POST = route(async (req) => {
@@ -28,6 +30,11 @@ export const POST = route(async (req) => {
     case "checkout": {
       const r = await startAiPlanCheckout(me, body.plan, origin);
       return NextResponse.json({ url: r.url, changed: r.changed, plan: r.plan });
+    }
+    case "confirm": {
+      // Back from Stripe Checkout: unlock the plan now instead of waiting for the webhook. Answers { confirmed } and the new view.
+      const r = await confirmAiPlanSession(me, body.sessionId);
+      return NextResponse.json({ confirmed: r.confirmed, plan: await aiPlanView(me) });
     }
     case "portal":
       return NextResponse.json({ url: await openAiPlanPortal(me, origin) });

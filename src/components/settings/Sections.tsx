@@ -2,6 +2,7 @@
 
 import { Bell, Compass, KeyRound, LifeBuoy, Mail, MapPin, Moon, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { OpenHelpButton } from "@/components/help/OpenHelpButton";
 import { useEffect, useState } from "react";
 import { CreditHistory } from "@/components/attendance/CreditHistory";
 import { ConnectedSignIn } from "./ConnectedSignIn";
@@ -449,8 +450,14 @@ export function HelpSection() {
         </p>
       </Block>
       <Block title="Help">
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent">
-          <LifeBuoy size={16} /> Email support: {SUPPORT_EMAIL}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/support?from=/settings/help" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent">
+            <LifeBuoy size={16} /> Contact support or send feedback
+          </Link>
+          <OpenHelpButton label="Ask the help assistant" variant="ghost" />
+        </div>
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="mt-1 inline-flex min-h-9 items-center text-xs text-muted">
+          Or email {SUPPORT_EMAIL}
         </a>
       </Block>
       <Block title="Legal">

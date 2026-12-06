@@ -6,6 +6,7 @@ import type { Equipment, MeasureType, MuscleGroup, TrackingSchema } from "@/lib/
 import { buildIndex, matchExercise } from "../exerciseMatch";
 import { groqKeys, orderKeys } from "./aiKeys";
 import type { ParsedExercise, ParsedSet, ParsedWorkout } from "../workoutText";
+import { isLocalTestMode } from "./db";
 import { HttpError } from "./http";
 
 /*
@@ -16,6 +17,8 @@ import { HttpError } from "./http";
  */
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+/** Local tests only: a stand-in Groq (full address) replaces the real one. */
+const groqUrl = (): string => (isLocalTestMode() && process.env.GROQ_FAKE_URL) || GROQ_URL;
 export const TEXT_MODEL = "openai/gpt-oss-120b";
 export const VISION_MODEL = "qwen/qwen3.8-27b";
 const KG_PER_LB = 0.45359237;
@@ -32,11 +35,11 @@ interface ChatBody {
 const coolUntil = new Map<string, number>();
 let cursor = Math.floor(Math.random() * 1000);
 
-export async function groq(body: ChatBody, timeoutMs: number): Promise<string> {
-  const keys = groqKeys();
+export async function groq(body: ChatBody, timeoutMs: number, keyList?: string[]): Promise<string> {
+  const keys = keyList ?? groqKeys();
   if (keys.length === 0) throw new HttpError(503, "AI reading isn't set up.");
   const send = (key: string) =>
-    fetch(GROQ_URL, {
+    fetch(groqUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),

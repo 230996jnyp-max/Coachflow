@@ -33,8 +33,11 @@ import {
   referrals,
   workoutComments,
   type UserRow,
+  aiPlans,
+  voicePlans,
 } from "./schema";
 import { exerciseClips } from "./schemaClips";
+import { purgeSupportFor } from "./supportInbox";
 import { autopilotEvents, autopilotRules, programEnrolments, programSuggestions, programs, smartReplySettings } from "./schemaFlow";
 
 /*
@@ -53,7 +56,7 @@ export async function assertCanDelete(row: UserRow): Promise<void> {
   }
 }
 
-/** Cancels the coach's and the gyms' CoachFlow subscriptions straight away (no refund, nothing more is charged). Throws if Stripe refuses, so nothing is left billing. */
+/** Cancels the person's CoachFlow subscriptions (coach plan, their gyms' plans, AI plan, voice add-ons) straight away (no refund, nothing more is charged). Throws if Stripe refuses, so nothing is left billing. */
 export async function releaseStripe(row: UserRow): Promise<void> {
   const d = await db();
   const gyms = await d.select({ id: gymOrgs.id }).from(gymOrgs).where(eq(gymOrgs.ownerId, row.id));
@@ -62,8 +65,24 @@ export async function releaseStripe(row: UserRow): Promise<void> {
   if (cb) targets.push({ sub: cb.stripeSubscriptionId, customer: cb.stripeCustomerId });
   if (gyms.length) for (const g of await d.select().from(gymBilling).where(inArray(gymBilling.gymId, gyms.map((x) => x.id)))) targets.push({ sub: g.stripeSubscriptionId, customer: g.stripeCustomerId });
   if (gyms.length) await d.delete(gymBilling).where(inArray(gymBilling.gymId, gyms.map((x) => x.id)));
-  if (!targets.some((t) => t.sub || t.customer)) return;
-  if (!stripeReady()) return; // local test mode: nothing to cancel
+  // The paid AI plan (solo) and the voice assistant add-on (a coach's own, or a gym's) are subscriptions too: they stop with the account.
+  const ai = await d.select().from(aiPlans).where(eq(aiPlans.userId, row.id)).limit(1);
+  const voiceKeys = [row.id, ...gyms.map((x) => x.id)];
+  const voice = await d.select().from(voicePlans).where(inArray(voicePlans.ownerKey, voiceKeys));
+  for (const a of ai) targets.push({ sub: a.stripeSubscriptionId, customer: a.stripeCustomerId });
+  for (const v of voice) targets.push({ sub: v.stripeSubscriptionId, customer: v.stripeCustomerId });
+  const dropPlans = async () => {
+    await d.delete(aiPlans).where(eq(aiPlans.userId, row.id));
+    await d.delete(voicePlans).where(inArray(voicePlans.ownerKey, voiceKeys));
+  };
+  if (!targets.some((t) => t.sub || t.customer)) {
+    await dropPlans();
+    return;
+  }
+  if (!stripeReady()) {
+    await dropPlans(); // local test mode: nothing to cancel
+    return;
+  }
   const s = stripe();
   for (const t of targets) {
     try {
@@ -79,6 +98,7 @@ export async function releaseStripe(row: UserRow): Promise<void> {
       /* the customer record is only a convenience; the subscription is what matters */
     }
   }
+  await dropPlans();
 }
 
 /** Empties every table that holds something of this person that the per-feature cleanups don't. */
@@ -96,6 +116,8 @@ export async function purgeExtras(row: UserRow): Promise<void> {
   await d.delete(consultBlocks).where(eq(consultBlocks.userId, id));
   await d.delete(coachPublic).where(eq(coachPublic.coachId, id));
   await d.delete(exerciseClips).where(eq(exerciseClips.ownerId, id));
+  // Support questions and feedback they sent (signed in, or signed out from the same address).
+  await purgeSupportFor(id, mail);
 
   await d.delete(referrals).where(or(eq(referrals.referrerId, id), eq(referrals.refereeId, id)));
   await d.delete(coachBilling).where(eq(coachBilling.coachId, id));

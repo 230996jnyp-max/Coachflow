@@ -236,6 +236,7 @@ export async function joinWithCode(user: UserRow, code: unknown): Promise<{ stat
     await d.delete(gymInvites).where(eq(gymInvites.id, invite.id));
     await applyDefaults(user.id, gym);
     void coverCoach(user.id, gym); // a paying gym covers them: their own subscription stops renewing
+    void import("./voicePlan").then((v) => v.coverCoachVoice(user.id, gym.id)); // and the voice assistant's AI, if the gym pays for it
     await audit(gym.id, user.id, "joined", `${nameOf(user)} joined by invitation as ${inviteRole.name}`);
     await notify(await peopleWith(gym.id, "coaches.manage"), "gym_joined", { title: "A coach joined your gym", body: `${nameOf(user)} joined ${gym.name} as ${inviteRole.name}.`, link: "/gym-admin" }, { email: false });
     return { status: "ACTIVE", gymName: gym.name };
@@ -332,6 +333,7 @@ export async function approveMember(m: Membership, actor: UserRow, userId: strin
   await d.update(gymMembers).set({ status: "ACTIVE", roleId: role.id, joinedAt: new Date() }).where(and(eq(gymMembers.gymId, m.gym.id), eq(gymMembers.userId, userId)));
   await applyDefaults(userId, m.gym);
   void coverCoach(userId, m.gym);
+  void import("./voicePlan").then((v) => v.coverCoachVoice(userId, m.gym.id));
   await audit(m.gym.id, actor.id, "approved", `${nameOf(user)} as ${role.name}`);
   await notify([userId], "gym_approved", { title: `Welcome to ${m.gym.name}`, body: `${m.gym.name} approved you as ${role.name}. The gym's theme, niches and locations were added to your account; you can change any of them.`, link: "/settings/coaching" });
 }

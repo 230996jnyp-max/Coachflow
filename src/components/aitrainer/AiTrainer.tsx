@@ -58,6 +58,42 @@ export function AiTrainer() {
     };
   }, [reload]);
 
+  // Back from Stripe Checkout (?plan=success&session_id=...): unlock now instead of waiting for Stripe's webhook, which can arrive a few
+  // seconds after the person does. The server reads their paid session from Stripe; if it isn't ready yet, keep checking for about a minute.
+  const [ret, setRet] = useState<"confirming" | "done" | "late" | null>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("plan") === "success" ? "confirming" : null,
+  );
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("plan") !== "success") return;
+    const sessionId = q.get("session_id") ?? "";
+    let live = true;
+    void (async () => {
+      for (let i = 0; i < 24 && live; i++) {
+        // Ask Stripe each time (not just once): a payment that finishes a few seconds after the person is back, or a webhook that is
+        // late or never arrives, still unlocks the plan on the next check.
+        if (sessionId) await api("/api/ai-plan", { body: { action: "confirm", sessionId } });
+        if (!live) return;
+        const r = await api<{ trainer: TrainerView; plan: AiPlanView }>("/api/ai-trainer");
+        if (!live) return;
+        if (r.ok && r.data) {
+          setView(r.data.trainer);
+          setAccess(r.data.plan);
+          if (r.data.plan.trainer || r.data.plan.assistant) {
+            setRet("done");
+            window.history.replaceState(null, "", "/ai-trainer");
+            return;
+          }
+        }
+        await new Promise((res) => setTimeout(res, 2500));
+      }
+      if (live) setRet("late");
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+
   // Without the plan (once the owner has switched the plans on) they see the plans instead of the set-up and the weekly plan.
   // A paused plan still shows its safety advice.
   const locked = !!access && access.enforced && !access.trainer;
@@ -94,13 +130,39 @@ export function AiTrainer() {
 
   const flagged = draft.parq ? parqFlags(draft.parq).length > 0 : false;
 
+  // What to tell someone who has just paid, until their plan is open.
+  const unlockedName = access?.plan === "ASSISTANT" ? "AI assistant" : access?.plan === "BOTH" ? "AI trainer and AI assistant" : "AI trainer";
+  const retNotice =
+    ret === "confirming" ? (
+      <Notice tone="info">
+        <span className="flex items-center gap-2">
+          <LoaderCircle size={16} className="shrink-0 animate-spin" /> Payment received. Unlocking your AI trainer…
+        </span>
+      </Notice>
+    ) : ret === "done" ? (
+      <Notice tone="success">You&apos;re all set. Your {unlockedName} {unlockedName.includes(" and ") ? "are" : "is"} unlocked.</Notice>
+    ) : ret === "late" ? (
+      <Notice
+        tone="warn"
+        action={
+          <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
+            Check again
+          </Button>
+        }
+      >
+        Your payment went through, but unlocking is taking longer than usual. Tap Check again in a minute, and please don&apos;t pay again.
+      </Notice>
+    ) : null;
+
   /* ---------------- No plan yet ---------------- */
   if (view && access && locked && !view.paused) {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
         <PageHeader title="Your AI trainer" subtitle="A plan made for you each week, from your goals and health." />
+        {retNotice}
         {new URLSearchParams(typeof window === "undefined" ? "" : window.location.search).get("plan") === "cancelled" && <Notice tone="info">No payment was taken. Pick a plan when you are ready.</Notice>}
-        <AiPlanCard plan={access} onChanged={() => setReload((n) => n + 1)} />
+        {/* Hidden while a payment is being confirmed, so nobody pays twice. */}
+        {ret !== "confirming" && ret !== "late" && <AiPlanCard plan={access} onChanged={() => setReload((n) => n + 1)} />}
       </div>
     );
   }
@@ -110,6 +172,7 @@ export function AiTrainer() {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
         <PageHeader title="Your AI trainer" subtitle="A plan made for you each week, from your goals and health." />
+        {retNotice}
         {error && <Notice tone="error">{error}</Notice>}
         {step === null && (
           <Card className="space-y-4 p-5">
@@ -223,6 +286,7 @@ export function AiTrainer() {
     return (
       <div className="mx-auto max-w-2xl space-y-5">
         <PageHeader title="Your AI trainer" />
+        {retNotice}
         {error ? <Notice tone="error">{error}</Notice> : <LoaderCircle className="animate-spin text-muted" size={20} />}
       </div>
     );
@@ -240,8 +304,9 @@ export function AiTrainer() {
           </Button>
         }
       />
+      {retNotice}
       {error && <Notice tone="error">{error}</Notice>}
-      {access && locked && <AiPlanCard plan={access} onChanged={() => setReload((n) => n + 1)} />}
+      {access && locked && ret !== "confirming" && ret !== "late" && <AiPlanCard plan={access} onChanged={() => setReload((n) => n + 1)} />}
       {access && access.enforced && !locked && access.trainerVia === "free" && access.freeUntil && (
         <Notice tone="info" action={<Button variant="secondary" size="sm" onClick={() => setPlansOpen(true)}>See plans</Button>}>
           Free until {new Date(access.freeUntil).toLocaleDateString("en-SG", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Singapore" })}, then S$30 a month.

@@ -7,7 +7,7 @@ import { SUPPORT_EMAIL } from "@/lib/support";
 import { billingEnforced, stripe, stripeReady, taxOn } from "./billing";
 import { db } from "./db";
 import { notify } from "./groups";
-import { badRequest, conflict, HttpError } from "./http";
+import { badRequest, conflict, forbidden, HttpError } from "./http";
 import { escapeHtml, layout, sendMail } from "./mail";
 import { hit } from "./rateLimit";
 import { coachBilling, gymBilling, gymMembers, gymOrgs, users, type GymBillingRow, type UserRow } from "./schema";
@@ -154,11 +154,38 @@ export async function startGymCheckout(owner: UserRow, gym: GymRow, origin: stri
     billing_address_collection: "required",
     tax_id_collection: { enabled: true },
     automatic_tax: { enabled: taxOn() },
-    success_url: `${origin}/gym-admin?billing=success`,
+    // {CHECKOUT_SESSION_ID} is filled in by Stripe: the page uses it to confirm the payment on the way back, without waiting for the webhook.
+    success_url: `${origin}/gym-admin?billing=success&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${origin}/gym-admin?billing=cancelled`,
   });
   if (!session.url) throw new HttpError(502, "Stripe didn't return a checkout page. Please try again.");
   return session.url;
+}
+
+/**
+ * Back from Stripe Checkout: reads this gym's own Checkout session from Stripe and, if it is paid, applies what the webhook would (the gym
+ * is unpaused at once, its coaches are covered, and the webhook arriving later changes nothing). Refuses a session that isn't this gym's.
+ */
+export async function confirmGymCheckout(gym: GymRow, sessionId: unknown): Promise<{ confirmed: boolean }> {
+  if (typeof sessionId !== "string" || !/^cs_[A-Za-z0-9_]{10,200}$/.test(sessionId)) throw badRequest("That payment link isn't valid.");
+  let session: Stripe.Checkout.Session;
+  try {
+    session = await stripe().checkout.sessions.retrieve(sessionId, { expand: ["subscription"] });
+  } catch (e) {
+    if (e instanceof HttpError) throw e;
+    const code = (e as { code?: string; statusCode?: number } | null) ?? {};
+    if (code.code === "resource_missing" || code.statusCode === 404) throw badRequest("That payment couldn't be found.");
+    throw new HttpError(502, "Couldn't reach Stripe to check the payment. Please try again in a moment.");
+  }
+  if (session.client_reference_id !== gym.id || session.metadata?.gymId !== gym.id) throw forbidden("That payment isn't your gym's.");
+  const sub = session.subscription && typeof session.subscription !== "string" ? session.subscription : null;
+  const paid = session.mode === "subscription" && session.status === "complete" && session.payment_status !== "unpaid";
+  if (!paid || !sub || !["active", "trialing", "past_due"].includes(sub.status)) return { confirmed: false };
+  const now = Math.floor(Date.now() / 1000);
+  const base = { id: `evt_confirm_${sessionId}`, object: "event", created: now, livemode: false, api_version: null, pending_webhooks: 0, request: null };
+  await handleGymEvent({ ...base, type: "checkout.session.completed", data: { object: session } } as unknown as Stripe.Event);
+  await handleGymEvent({ ...base, type: "customer.subscription.updated", data: { object: { ...sub, metadata: { ...(sub.metadata ?? {}), gymId: gym.id } } } } as unknown as Stripe.Event);
+  return { confirmed: true };
 }
 
 export async function openGymPortal(gym: GymRow, origin: string): Promise<string> {

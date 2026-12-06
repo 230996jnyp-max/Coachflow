@@ -180,6 +180,8 @@ async function purgeClient(id: string): Promise<void> {
   await d.delete(attendance).where(eq(attendance.clientId, id));
   await d.delete(creditLog).where(eq(creditLog.clientId, id));
   await d.delete(coachLinks).where(eq(coachLinks.clientId, id));
+  // Someone training on their own also has a settings row (their specialties, level and goal): it goes too.
+  await d.delete(coachSettings).where(eq(coachSettings.coachId, id));
 }
 
 /** A coach goes: their clients are kept, as people with no coach (they can ask another coach with a code). Everything the coach owned goes. */
@@ -213,6 +215,11 @@ async function purgeCoach(id: string): Promise<void> {
   await d.delete(savedReplies).where(eq(savedReplies.ownerId, id));
   await d.delete(messages).where(eq(messages.thread, `o:${id}`));
   await d.delete(coachLinks).where(eq(coachLinks.coachId, id));
+  // The coach's own training (My training): their workouts, body check-ins, photos, food diary and notes on their own workouts.
+  await purgeClientTraining(id);
+  await purgeClientBody(id);
+  await purgeClientNutrition(id);
+  await purgeClientTalk(id);
 }
 
 export async function purgeAccount(row: UserRow): Promise<void> {
