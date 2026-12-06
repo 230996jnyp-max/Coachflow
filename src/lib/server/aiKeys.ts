@@ -17,6 +17,12 @@ export function parseKeys(...values: (string | undefined)[]): string[] {
   return out;
 }
 
+/**
+ * Keys kept for the help chatbot only, so its traffic never uses up the main keys that read workouts and build plans:
+ * GROQ_HELP_KEYS (a list) and/or the spare GROQ_KEY_2, GROQ_KEY_3 and GROQ_KEY_4.
+ */
+export const helpChatKeys = (): string[] => parseKeys(process.env.GROQ_HELP_KEYS, process.env.GROQ_KEY_2, process.env.GROQ_KEY_3, process.env.GROQ_KEY_4);
+
 export const groqKeys = (): string[] => parseKeys(process.env.GROQ_API_KEYS, process.env.GROQ_API_KEY);
 
 /**

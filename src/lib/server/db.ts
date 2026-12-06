@@ -6,10 +6,11 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { DDL as MAIN_DDL } from "./schema";
 import { CLIPS_DDL } from "./schemaClips";
 import { FLOW_DDL } from "./schemaFlow";
+import { SUPPORT_DDL } from "./schemaSupport";
 import * as schema from "./schema";
 
 /** The main tables, then the programs and Autopilot tables (schemaFlow.ts). */
-const DDL = [...MAIN_DDL, ...FLOW_DDL, ...CLIPS_DDL];
+const DDL = [...MAIN_DDL, ...FLOW_DDL, ...CLIPS_DDL, ...SUPPORT_DDL];
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
