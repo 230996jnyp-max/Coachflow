@@ -92,13 +92,13 @@ function NotesCard() {
             </motion.pre>
           </AnimatePresence>
           <svg className="lp-wire" viewBox="0 0 64 24" aria-hidden>
-            <line x1="0" y1="12" x2="64" y2="12" stroke="#262e40" strokeWidth="2" />
+            <line x1="0" y1="12" x2="64" y2="12" style={{ stroke: "var(--lp-line)" }} strokeWidth="2" />
             {!reduce && (
-              <motion.circle key={run} r="4" cy="12" fill="#38bdf8" style={{ filter: "drop-shadow(0 0 6px #38bdf8)" }} initial={{ cx: 0, opacity: 0 }} animate={{ cx: [0, 64], opacity: [0, 1, 1, 0] }} transition={{ duration: 0.7, ease: "easeInOut" }} />
+              <motion.circle key={run} r="4" cy="12" style={{ fill: "var(--lp-accent-2)", filter: "drop-shadow(0 0 6px var(--lp-accent-2))" }} initial={{ cx: 0, opacity: 0 }} animate={{ cx: [0, 64], opacity: [0, 1, 1, 0] }} transition={{ duration: 0.7, ease: "easeInOut" }} />
             )}
           </svg>
           <div className="lp-wire-down" aria-hidden>
-            <ArrowDown size={18} color="#38bdf8" />
+            <ArrowDown size={18} className="lp-c-accent" />
           </div>
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={sports[i]} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -6 }} transition={{ duration: 0.25, ease: EASE, delay: reduce ? 0 : 0.35 }}>
@@ -320,7 +320,7 @@ function PrCard() {
               <Check size={12} aria-hidden /> 62.5 × 10
             </motion.span>
           ) : (
-            <button type="button" className="lp-mini" onClick={() => setDone(true)} style={{ borderColor: "rgba(59,130,246,.55)" }}>
+            <button type="button" className="lp-mini lp-mini-accent" onClick={() => setDone(true)}>
               Log 62.5 × 10
             </button>
           )}

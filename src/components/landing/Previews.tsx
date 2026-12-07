@@ -203,7 +203,7 @@ function LogPreview() {
                 const done = shown >= n;
                 const pr = n === 3 && shown >= 4;
                 return (
-                  <motion.tr key={n} animate={{ backgroundColor: done ? "rgba(16,185,129,0.07)" : "rgba(16,185,129,0)" }} transition={{ duration: 0.35 }}>
+                  <tr key={n} className={done ? "lp-tr-done" : undefined}>
                     <td>{n}</td>
                     <td className="lp-dim">{prev}</td>
                     <td>
@@ -226,7 +226,7 @@ function LogPreview() {
                         )}
                       </AnimatePresence>
                     </td>
-                  </motion.tr>
+                  </tr>
                 );
               })}
             </tbody>
@@ -253,12 +253,12 @@ function LogPreview() {
           <div style={{ minHeight: 52 }}>
             <AnimatePresence>
               {shown >= 4 && (
-                <motion.div className="lp-row" style={{ borderColor: "rgba(251,191,36,.45)", background: "rgba(251,191,36,.08)" }} initial={{ opacity: 0, y: 12, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}>
+                <motion.div className="lp-row lp-row-gold" initial={{ opacity: 0, y: 12, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}>
                   <span>
                     New record
                     <small>35 kg × 8 · best estimated 1RM yet</small>
                   </span>
-                  <Trophy size={16} color="#fbbf24" aria-hidden />
+                  <Trophy size={16} className="lp-c-gold" aria-hidden />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -282,12 +282,12 @@ function PrPreview() {
         <svg viewBox="0 0 100 44" preserveAspectRatio="none" style={{ width: "100%", height: 150 }} aria-label="Estimated one-rep max rising from 62 to 92.5 kilograms" role="img">
           <defs>
             <linearGradient id="lp-area" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="#3b82f6" stopOpacity="0.35" />
-              <stop offset="1" stopColor="#3b82f6" stopOpacity="0" />
+              <stop offset="0" style={{ stopColor: "var(--lp-accent)", stopOpacity: 0.35 }} />
+              <stop offset="1" style={{ stopColor: "var(--lp-accent)", stopOpacity: 0 }} />
             </linearGradient>
           </defs>
           <path d={`${d} L100,44 L0,44 Z`} fill="url(#lp-area)" />
-          <motion.path d={d} fill="none" stroke="#38bdf8" strokeWidth="1.2" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: EASE }} />
+          <motion.path d={d} fill="none" style={{ stroke: "var(--lp-accent-2)" }} strokeWidth="1.2" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.9, ease: EASE }} />
         </svg>
       </div>
       <div>
@@ -302,7 +302,7 @@ function PrPreview() {
               {name}
               <small>{val}</small>
             </span>
-            <Trophy size={16} color="#fbbf24" aria-label="Personal record" />
+            <Trophy size={16} className="lp-c-gold" aria-label="Personal record" />
           </div>
         ))}
       </div>

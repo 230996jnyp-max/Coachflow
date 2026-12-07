@@ -4,6 +4,7 @@ import { ArrowRight, Zap } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { ThemeMenu } from "@/components/ThemeSwitcher";
 import { SUPPORT_EMAIL } from "@/lib/support";
 import { COPY, isAud, type Aud } from "./audiences";
 import { Bento } from "./Bento";
@@ -18,7 +19,8 @@ import "./landing.css";
 /**
  * The page logged-out visitors see on "/", in four versions: training solo (the default, led by the AI trainer), a coach's client,
  * a coach, and a gym. The version is in the address (?for=solo | client | coach | gym) so each can be shared or used in marketing.
- * Dark (Obsidian) only for now; every colour is a CSS variable in landing.css so White and Navy can be added later.
+ * It follows the app's theme (Black, White or Navy, saved on the device; the palette button in the nav switches it): every colour is a
+ * CSS variable in landing.css with one block per theme.
  */
 export function Landing() {
   // The page only renders in the browser (app/page.tsx shows a splash until it knows nobody is signed in), so ?for= can be read
@@ -74,7 +76,7 @@ function Nav({ aud }: { aud: Aud }) {
       <div className="lp-wrap lp-nav-in">
         <Link href="/" className="lp-logo" aria-label="CoachFlow home">
           <span className="lp-logo-mark" aria-hidden>
-            <Zap size={16} color="#fff" fill="#fff" />
+            <Zap size={16} fill="currentColor" />
           </span>
           CoachFlow
         </Link>
@@ -86,6 +88,7 @@ function Nav({ aud }: { aud: Aud }) {
           <a href="#faq">Questions</a>
         </nav>
         <div className="lp-nav-cta">
+          <ThemeMenu className="lp-theme-btn" />
           <Link href="/login" className="lp-btn lp-btn-ghost lp-btn-sm">
             Sign in
           </Link>
@@ -132,7 +135,7 @@ function Footer() {
     <footer className="lp-wrap lp-footer">
       <span className="lp-logo" style={{ color: "var(--lp-ink-2)" }}>
         <span className="lp-logo-mark" aria-hidden>
-          <Zap size={14} color="#fff" fill="#fff" />
+          <Zap size={14} fill="currentColor" />
         </span>
         CoachFlow
       </span>
