@@ -13,10 +13,10 @@ export function Reveal({ children, delay = 0, className, as = "div" }: { childre
   return (
     <M
       className={className}
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 28, scale: 0.985, filter: "blur(8px)" }}
+      whileInView={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.45, ease: EASE, delay }}
+      transition={{ duration: 0.7, ease: EASE, delay }}
     >
       {children}
     </M>

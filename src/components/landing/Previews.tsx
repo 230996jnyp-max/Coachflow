@@ -1,9 +1,48 @@
 "use client";
 
 import { Check, Sparkles, Timer, Trophy } from "lucide-react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import type { PreviewTab } from "./audiences";
-import { EASE } from "./ui";
+import { EASE, SPRING } from "./ui";
+
+type Pop = { pos: "tl" | "tr" | "bl" | "br"; icon: string; title: string; sub: string; tone?: "good" | "gold" | "warn" | "accent" };
+
+/** The little cards that pop out of the hero window, two per tab. Samples, like the screens. */
+export const POPS: Record<PreviewTab, Pop[]> = {
+  plan: [
+    { pos: "tr", icon: "✨", title: "Plan updated", sub: "A little more this week", tone: "accent" },
+    { pos: "bl", icon: "✅", title: "Health check", sub: "Nothing flagged · normal plan", tone: "good" },
+  ],
+  log: [
+    { pos: "tr", icon: "🏆", title: "New PR", sub: "Bench · est. 1RM 92.5 kg", tone: "gold" },
+    { pos: "bl", icon: "⏱️", title: "Rest 1:30", sub: "Starts when you tick a set", tone: "accent" },
+  ],
+  prs: [
+    { pos: "tr", icon: "📈", title: "+30.5 kg", sub: "Bench in 12 weeks", tone: "good" },
+    { pos: "bl", icon: "🔥", title: "6-week streak", sub: "Keep it going", tone: "gold" },
+  ],
+  schedule: [
+    { pos: "tr", icon: "🚗", title: "Travel time kept free", sub: "Sengkang → Tampines", tone: "warn" },
+    { pos: "bl", icon: "📅", title: "New booking", sub: "Sarah · Tue 07:00", tone: "accent" },
+  ],
+  book: [
+    { pos: "tr", icon: "📅", title: "Booked", sub: "Added to your calendar", tone: "good" },
+    { pos: "bl", icon: "🎟️", title: "5 sessions left", sub: "3 class credits", tone: "accent" },
+  ],
+  team: [
+    { pos: "tr", icon: "🙋", title: "Cover needed", sub: "Mobility · 09:00", tone: "warn" },
+    { pos: "bl", icon: "👥", title: "4 coaches", sub: "One schedule", tone: "accent" },
+  ],
+  hours: [
+    { pos: "tr", icon: "⬇️", title: "CSV ready", sub: "153 hours · November", tone: "good" },
+    { pos: "bl", icon: "🕒", title: "Hours per coach", sub: "Sessions and classes", tone: "accent" },
+  ],
+  classes: [
+    { pos: "tr", icon: "🔥", title: "HIIT 92% full", sub: "Tue 7:00", tone: "gold" },
+    { pos: "bl", icon: "⏳", title: "23 waitlist joins", sub: "Last 30 days", tone: "accent" },
+  ],
+};
 
 /** Sample screens for the hero window. Made-up people and numbers, laid out like the real app. */
 export function Preview({ id }: { id: PreviewTab }) {
@@ -101,21 +140,49 @@ function PlanPreview() {
   );
 }
 
+/**
+ * The workout logger, playing itself: each set is ticked in turn, the rest timer starts, and the last set brings up a new record.
+ * Runs only while it's on screen; with reduced motion it simply shows the finished state.
+ */
 function LogPreview() {
-  const rows: [number, string, string, string, boolean][] = [
-    [1, "30 × 10", "32.5", "10", true],
-    [2, "30 × 9", "32.5", "9", true],
-    [3, "30 × 8", "32.5", "8", false],
+  const box = useRef<HTMLDivElement>(null);
+  const inView = useInView(box, { amount: 0.4 });
+  const reduce = useReducedMotion();
+  const [step, setStep] = useState(0); // 0 nothing ticked … 3 all three ticked, 4 PR shown, 5 a beat before it starts again
+  const [rest, setRest] = useState(90);
+
+  useEffect(() => {
+    if (reduce || !inView) return;
+    const t = setTimeout(() => setStep((s) => (s >= 5 ? 0 : s + 1)), step === 0 ? 900 : step >= 4 ? 2600 : 1500);
+    return () => clearTimeout(t);
+  }, [step, inView, reduce]);
+  useEffect(() => {
+    // Each ticked set starts a fresh rest.
+    const r = setTimeout(() => setRest(90), 0);
+    return () => clearTimeout(r);
+  }, [step]);
+  useEffect(() => {
+    if (reduce || step < 1 || step > 3 || !inView) return;
+    const t = setInterval(() => setRest((r) => Math.max(0, r - 1)), 1000);
+    return () => clearInterval(t);
+  }, [step, inView, reduce]);
+
+  const rows: [number, string, string, string][] = [
+    [1, "30 × 10", "32.5", "10"],
+    [2, "30 × 9", "32.5", "9"],
+    [3, "30 × 8", "35", "8"],
   ];
+  const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  const shown = reduce ? 4 : step >= 5 ? 0 : step;
   return (
-    <div>
+    <div ref={box}>
       <Title
         head="Upper body"
         sub="Today · 4 exercises"
         chip={
-          <span className="lp-chip lp-chip-accent">
-            <Timer size={13} aria-hidden /> Rest 1:30
-          </span>
+          <motion.span className="lp-chip lp-chip-accent" animate={shown >= 1 && shown <= 3 ? { scale: [1, 1.08, 1] } : { scale: 1 }} transition={{ duration: 0.4 }}>
+            <Timer size={13} aria-hidden /> {shown >= 1 && shown <= 3 ? `Rest ${fmt(rest)}` : "Rest 1:30"}
+          </motion.span>
         }
       />
       <div style={two}>
@@ -132,56 +199,69 @@ function LogPreview() {
               </tr>
             </thead>
             <tbody>
-              {rows.map(([n, prev, kg, reps, done]) => (
-                <tr key={n}>
-                  <td>{n}</td>
-                  <td className="lp-dim">{prev}</td>
-                  <td>{kg}</td>
-                  <td>{done ? reps : <span className="lp-dim">{reps}</span>}</td>
-                  <td>
-                    {done && (
-                      <span className="lp-check">
-                        <Check size={13} aria-hidden />
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
+              {rows.map(([n, prev, kg, reps]) => {
+                const done = shown >= n;
+                const pr = n === 3 && shown >= 4;
+                return (
+                  <motion.tr key={n} animate={{ backgroundColor: done ? "rgba(16,185,129,0.07)" : "rgba(16,185,129,0)" }} transition={{ duration: 0.35 }}>
+                    <td>{n}</td>
+                    <td className="lp-dim">{prev}</td>
+                    <td>
+                      {kg}
+                      <AnimatePresence>
+                        {pr && (
+                          <motion.span className="lp-pr-mini" initial={{ opacity: 0, scale: 0.4, y: 6 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.6 }} transition={{ type: "spring", stiffness: 380, damping: 14 }}>
+                            <Trophy size={11} aria-hidden /> PR
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </td>
+                    <td>{done ? reps : <span className="lp-dim">{reps}</span>}</td>
+                    <td style={{ width: 28 }}>
+                      <AnimatePresence>
+                        {done && (
+                          <motion.span className="lp-check" initial={{ scale: 0, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} exit={{ scale: 0, opacity: 0 }} transition={{ type: "spring", stiffness: 500, damping: 18 }}>
+                            <Check size={13} aria-hidden />
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </td>
+                  </motion.tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
         <div>
-          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Romanian deadlift</div>
-          <table className="lp-table">
-            <thead>
-              <tr>
-                <th>Set</th>
-                <th>Previous</th>
-                <th>kg</th>
-                <th>Reps</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>1</td>
-                <td className="lp-dim">60 × 10</td>
-                <td>62.5</td>
-                <td>10</td>
-              </tr>
-              <tr>
-                <td>2</td>
-                <td className="lp-dim">60 × 10</td>
-                <td>62.5</td>
-                <td className="lp-dim">10</td>
-              </tr>
-            </tbody>
-          </table>
-          <div className="lp-row" style={{ marginTop: 12 }}>
+          <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 6 }}>Session so far</div>
+          <div className="lp-row">
+            <span>
+              Sets done
+              <small>Incline dumbbell press</small>
+            </span>
+            <motion.span key={shown >= 3 ? 3 : shown} className="lp-chip" initial={{ scale: 0.8 }} animate={{ scale: 1 }} transition={SPRING}>
+              {Math.min(shown, 3)} of 3
+            </motion.span>
+          </div>
+          <div className="lp-row">
             <span>
               Session volume
               <small>vs last week</small>
             </span>
-            <span className="lp-chip lp-chip-good">+6%</span>
+            <span className="lp-chip lp-chip-good">{shown >= 3 ? "+8%" : shown >= 2 ? "+5%" : shown >= 1 ? "+2%" : "0%"}</span>
+          </div>
+          <div style={{ minHeight: 52 }}>
+            <AnimatePresence>
+              {shown >= 4 && (
+                <motion.div className="lp-row" style={{ borderColor: "rgba(251,191,36,.45)", background: "rgba(251,191,36,.08)" }} initial={{ opacity: 0, y: 12, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} transition={{ type: "spring", stiffness: 300, damping: 18 }}>
+                  <span>
+                    New record
+                    <small>35 kg × 8 · best estimated 1RM yet</small>
+                  </span>
+                  <Trophy size={16} color="#fbbf24" aria-hidden />
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>

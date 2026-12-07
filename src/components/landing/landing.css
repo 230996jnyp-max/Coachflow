@@ -1519,6 +1519,160 @@
   font-weight: 600;
 }
 
+/* ---------------- smoother motion ---------------- */
+html:has(.lp) {
+  scroll-behavior: smooth;
+}
+.lp-spot {
+  transition:
+    transform 380ms var(--lp-ease),
+    box-shadow 380ms var(--lp-ease),
+    border-color 380ms var(--lp-ease);
+}
+@media (hover: hover) {
+  .lp-spot:hover {
+    transform: translateY(-4px);
+    border-color: var(--lp-line-2);
+    box-shadow:
+      0 24px 60px -28px rgba(0, 0, 0, 0.85),
+      0 0 40px -20px var(--lp-glow);
+  }
+  /* big panels lift less */
+  .lp-builder-in:hover,
+  .lp-builder-out:hover,
+  .lp-roles-copy:hover,
+  .lp-roles-shot:hover,
+  .lp-price-main:hover,
+  .lp-price-list:hover {
+    transform: translateY(-2px);
+  }
+}
+.lp-mini,
+.lp-btn,
+.lp-tab {
+  will-change: transform;
+}
+
+/* ---------------- pop-out cards around the hero window ---------------- */
+.lp-stage {
+  isolation: isolate;
+}
+.lp-pops {
+  position: absolute;
+  inset: 0;
+  max-width: 1060px;
+  margin: 0 auto;
+  pointer-events: none;
+  z-index: 3;
+}
+.lp-pop {
+  position: absolute;
+  display: none;
+}
+@media (min-width: 1024px) {
+  .lp-pop {
+    display: block;
+  }
+}
+.lp-pop-tr {
+  top: 4%;
+  right: -4%;
+}
+.lp-pop-tl {
+  top: 6%;
+  left: -4%;
+}
+.lp-pop-bl {
+  bottom: -2%;
+  left: -5%;
+}
+.lp-pop-br {
+  bottom: -2%;
+  right: -4%;
+}
+.lp-pop-card {
+  border-radius: 14px;
+  border: 1px solid var(--lp-line-2);
+  background: rgba(23, 28, 40, 0.86);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    0 30px 60px -24px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+.lp-pop-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px 11px 11px;
+}
+.lp-pop-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 17px;
+}
+.lp-pop-in b {
+  display: block;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.lp-pop-in small {
+  display: block;
+  color: var(--lp-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.lp-pop-gold {
+  border-color: rgba(251, 191, 36, 0.45);
+  box-shadow:
+    0 30px 60px -24px rgba(0, 0, 0, 0.9),
+    0 0 40px -12px rgba(251, 191, 36, 0.35);
+}
+.lp-pop-good {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow:
+    0 30px 60px -24px rgba(0, 0, 0, 0.9),
+    0 0 40px -14px rgba(16, 185, 129, 0.35);
+}
+.lp-pop-warn {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.lp-pop-accent {
+  border-color: rgba(59, 130, 246, 0.5);
+  box-shadow:
+    0 30px 60px -24px rgba(0, 0, 0, 0.9),
+    0 0 40px -14px var(--lp-glow);
+}
+.lp-pr-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  background: rgba(251, 191, 36, 0.14);
+  color: #fde68a;
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.lp) {
+    scroll-behavior: auto;
+  }
+  .lp-spot,
+  .lp-spot:hover {
+    transition: none;
+    transform: none;
+  }
+}
+
 /* anchors land below the sticky nav */
 .lp [id] {
   scroll-margin-top: 80px;
