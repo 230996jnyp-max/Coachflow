@@ -2,6 +2,7 @@ import "server-only";
 import { allowedFor, allowedLinks, linksFor, searchHelp, SUGGESTIONS, SUPPORT_LINK, tokens, HELP, type Audience, type HelpEntry, type HelpLink } from "@/lib/helpKb";
 import { groq, TEXT_MODEL } from "./ai";
 import { helpChatKeys } from "./aiKeys";
+import { consultsReady } from "./consult";
 import { membershipOf } from "./gymOrg";
 import { badRequest } from "./http";
 import { hit } from "./rateLimit";
@@ -128,7 +129,8 @@ export async function answerHelp(turns: ChatTurn[], me: UserRow | null, ipTag: s
   // A very short follow-up ("and for coaches?") is read together with the question before it.
   const prevUser = [...turns].reverse().slice(1).find((t) => t.role === "user")?.content ?? "";
   const query = tokens(last).length < 3 && prevUser ? `${prevUser} ${last}` : last;
-  const hits = searchHelp(query, auds, 5);
+  // Consults aren't mentioned until they are switched on here (until then nobody can book one).
+  const hits = searchHelp(query, auds, 6).filter((h) => h.entry.id !== "solo-consult" || consultsReady()).slice(0, 5);
 
   // A greeting needs no AI. A question no note matches is not about CoachFlow as far as we can tell: it never reaches the AI.
   const basic = basicAnswer(last, auds, hits);

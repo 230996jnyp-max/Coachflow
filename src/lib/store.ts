@@ -1095,6 +1095,17 @@ export function markToursSeen(ids: string[]) {
   savePrefs({ tours: next });
 }
 
+/** Remembers that these What's new entries have been seen (on the account, so the dot clears on every device). */
+export function markNewsSeen(ids: string[]) {
+  const uid = state.sessionUserId;
+  if (!uid || !ids.length) return;
+  const me = state.db.users.find((u) => u.id === uid);
+  const cur = me?.prefs?.news ?? [];
+  const next = [...new Set([...cur, ...ids])].slice(-200);
+  if (next.length === cur.length && ids.every((i) => cur.includes(i))) return;
+  savePrefs({ news: next });
+}
+
 /** Saves the chosen theme on the account (the device copy is written by applyTheme). */
 export function saveThemePreference(id: "black" | "white" | "navy") {
   const uid = state.sessionUserId;

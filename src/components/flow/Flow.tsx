@@ -618,7 +618,7 @@ export function Flow() {
       {view === "closed" && placement === "full" && (
         <>
           {/* A computer, or someone not signed in: the chat bubble (a signed-in person has the mic inside it). */}
-          <button ref={opener} type="button" onClick={() => setView("chat")} aria-label="Open Flow, the help and voice assistant" className={`${FAB} ${POS} ${signedIn ? "hidden md:flex" : "flex"} h-12 w-12`}>
+          <button ref={opener} type="button" data-tour="flow" onClick={() => setView("chat")} aria-label="Open Flow, the help and voice assistant" className={`${FAB} ${POS} ${signedIn ? "hidden md:flex" : "flex"} h-12 w-12`}>
             {signedIn ? <Bot size={23} /> : <MessageCircleQuestion size={24} />}
             {wakeDot}
           </button>
@@ -627,6 +627,7 @@ export function Flow() {
             <button
               type="button"
               aria-label="Talk to Flow (hold for the typed chat)"
+              data-tour="flow"
               className={`${FAB} ${POS} flex h-14 w-14 select-none md:hidden`}
               onPointerDown={() => {
                 longPressed.current = false;

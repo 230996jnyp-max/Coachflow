@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Compass, KeyRound, LifeBuoy, Mail, MapPin, Moon, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bell, Compass, KeyRound, LifeBuoy, Mail, MapPin, Moon, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { OpenHelpButton } from "@/components/help/OpenHelpButton";
 import { useEffect, useState } from "react";
@@ -420,6 +420,11 @@ export function HelpSection() {
   const parts = sectionsFor(who);
   return (
     <Card className="space-y-5 p-5">
+      <Block title="What's new" hint="The latest in CoachFlow, picked for how you use it.">
+        <Link href="/whats-new" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-field px-3 text-sm font-semibold text-ink hover:border-accent/50">
+          <Sparkles size={15} className="text-accent" /> See what&apos;s new
+        </Link>
+      </Block>
       <Block title="Guided tour" hint="Watch the tour again, or just the part you want.">
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
           {parts.map((p) => (
