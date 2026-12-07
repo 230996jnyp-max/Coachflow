@@ -70,12 +70,12 @@ export function HurtsCard() {
         <AnimatePresence mode="wait" initial={false}>
           {paused ? (
             <motion.div key="p" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: EASE }}>
-              <div className="lp-row" style={{ borderColor: "rgba(245,158,11,.45)", background: "rgba(245,158,11,.08)" }}>
+              <div className="lp-row lp-row-warn">
                 <span>
                   Plan paused
                   <small>Get it looked at, then tell us</small>
                 </span>
-                <PauseCircle size={18} color="#fbbf24" aria-hidden />
+                <PauseCircle size={18} className="lp-c-gold" aria-hidden />
               </div>
               <button type="button" className="lp-mini" style={{ marginTop: 12 }} onClick={() => setPaused(false)}>
                 <Check size={14} aria-hidden /> It&apos;s been looked at
@@ -132,7 +132,7 @@ export function AssistantCard() {
                     {s.reply}
                     <small>{s.free ? "Free command" : `Your own words · with the AI trainer (${AI_PRICE}/month)`}</small>
                   </span>
-                  {!s.free && <Sparkles size={16} color="#38bdf8" aria-hidden />}
+                  {!s.free && <Sparkles size={16} className="lp-c-accent" aria-hidden />}
                 </div>
               </motion.div>
             )}
@@ -179,9 +179,9 @@ export function FoodCard() {
               </div>
               {(
                 [
-                  ["Protein", m.p, 4, "#38bdf8"],
-                  ["Carbs", m.c, 4, "#3b82f6"],
-                  ["Fat", m.f, 9, "#a78bfa"],
+                  ["Protein", m.p, 4, "var(--lp-accent-2)"],
+                  ["Carbs", m.c, 4, "var(--lp-accent)"],
+                  ["Fat", m.f, 9, "var(--lp-purple)"],
                 ] as const
               ).map(([label, g, k, color]) => (
                 <div key={label}>
@@ -411,7 +411,7 @@ export function ClassFillCard() {
               <span style={{ color: "var(--lp-muted)" }}>{p}%</span>
             </div>
             <div className="lp-bar">
-              <motion.i initial={{ width: 0 }} animate={{ width: seen ? `${p}%` : 0 }} transition={{ duration: 0.6, ease: EASE, delay: 0.08 * i }} style={p < 50 ? { background: "#f59e0b" } : undefined} />
+              <motion.i initial={{ width: 0 }} animate={{ width: seen ? `${p}%` : 0 }} transition={{ duration: 0.6, ease: EASE, delay: 0.08 * i }} style={p < 50 ? { background: "var(--lp-warn)" } : undefined} />
             </div>
           </div>
         ))}
