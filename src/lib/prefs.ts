@@ -77,6 +77,8 @@ export interface Prefs {
   tours?: string[];
   /** The What's new entries this person has seen (lib/whatsNew.ts ids), so the dot and the popup only show for new ones. */
   news?: string[];
+  /** Phone bottom bar: up to four pages after Home / Dashboard, in order (lib/navTabs.ts). Empty or missing = the defaults. */
+  tabs?: string[];
 }
 
 /** The part other people may see (their coach / clients). */
@@ -90,6 +92,8 @@ export type MediaKind = (typeof MEDIA_KINDS)[number];
 export const VERSION_KEY: Record<MediaKind, "avatarV" | "bgV" | "bannerV" | "logoV"> = { avatar: "avatarV", bg: "bgV", banner: "bannerV", logo: "logoV" };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** A phone bottom-bar tab: a top-level page ("/clients"). Same rule as lib/navTabs.ts. */
+const TAB_HREF = /^\/[a-z][a-z-]{1,30}$/;
 /** A What's new entry id: lower case, digits and dashes. */
 const NEWS_ID = /^[a-z0-9][a-z0-9-]{2,47}$/;
 
@@ -113,6 +117,7 @@ export function cleanPrefs(raw: unknown): Prefs {
   if (typeof r.bio === "string") out.bio = r.bio.trim().slice(0, 140);
   if (typeof r.nick === "string") out.nick = r.nick.trim().slice(0, 30);
   if (Array.isArray(r.tours)) out.tours = [...new Set(r.tours.filter((t): t is string => typeof t === "string" && (TOUR_IDS as readonly string[]).includes(t)))];
+  if (Array.isArray(r.tabs)) out.tabs = [...new Set(r.tabs.filter((t): t is string => typeof t === "string" && TAB_HREF.test(t) && t !== "/home" && t !== "/trainer"))].slice(0, 4);
   if (Array.isArray(r.news)) out.news = [...new Set(r.news.filter((t): t is string => typeof t === "string" && NEWS_ID.test(t)))].slice(-200);
   for (const k of ["avatarV", "bgV", "bannerV", "logoV"] as const) if (typeof r[k] === "number" && Number.isFinite(r[k])) out[k] = Math.max(0, Math.floor(r[k] as number));
   if (r.home && typeof r.home === "object" && !Array.isArray(r.home)) {

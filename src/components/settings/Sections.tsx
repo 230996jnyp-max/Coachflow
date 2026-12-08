@@ -31,6 +31,7 @@ import { sectionsFor } from "@/lib/tourSteps";
 import { deleteGym, saveGym, savePrefs, setUnit, updateSettings } from "@/lib/store";
 import type { GymLocation } from "@/lib/types";
 import { AccentPicker, BackgroundPicker, CoachBranding, HomeLayoutEditor, PhotoField } from "./Personal";
+import { BottomTabsEditor } from "./BottomTabs";
 
 /** A titled block inside a category page. */
 function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -233,6 +234,11 @@ export function AppearanceSection() {
       <Block title="Home screen" hint="Show, hide and reorder what you see first.">
         <HomeLayoutEditor />
       </Block>
+      <div id="bottom-tabs" className="scroll-mt-24">
+        <Block title="Bottom tabs (phone)" hint="Choose what's in the bar at the bottom of your phone screen.">
+          <BottomTabsEditor />
+        </Block>
+      </div>
       <Block title="Celebrations">
         <Toggle checked={p.celebrate !== false} onChange={(v) => savePrefs({ celebrate: v })} label="Confetti when you earn a badge" />
       </Block>

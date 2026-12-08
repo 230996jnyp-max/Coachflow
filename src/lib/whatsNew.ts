@@ -26,9 +26,39 @@ export interface NewsEntry {
   needsConsults?: boolean;
   /** Hidden from under-18s. */
   adultsOnly?: boolean;
+  /** The one-time popup shows this entry's link as a button (for something worth doing straight away). */
+  cta?: boolean;
 }
 
 export const NEWS: NewsEntry[] = [
+  {
+    id: "2026-12-08-bottom-tabs",
+    date: "2026-12-08",
+    title: "Choose your phone's bottom tabs",
+    body: "On a phone, the bar at the bottom is now yours to arrange. Home (or Dashboard for coaches) always stays first; pick the other four, like Clients, Business or Consults, and their order. Everything else is under All pages, the grid button at the top right.",
+    for: ["solo", "client", "coach"],
+    href: "/settings/appearance#bottom-tabs",
+    hrefLabel: "Choose my tabs",
+    tour: { solo: "solo-new", client: "client-new", coach: "coach-new" },
+    cta: true,
+  },
+  {
+    id: "2026-12-08-train-yourself",
+    date: "2026-12-08",
+    title: "Train yourself from the Workout tab",
+    body: "Your own workouts are now right on the Workout tab, under logging for a client: tap Start my workout. Your history, progress and food are still in My training, and it's all private to you.",
+    for: ["coach"],
+    href: "/workout",
+    hrefLabel: "Open Workout",
+    tour: { coach: "coach-new" },
+  },
+  {
+    id: "2026-12-08-flow-compact",
+    date: "2026-12-08",
+    title: "A smaller Flow chat that's easy to close",
+    body: "The Flow chat now opens as a smaller panel, so you can still see the page behind it. Close it by tapping outside it, pressing Esc, or swiping it down on a phone. And when the free commands can't do something, Flow says what can.",
+    for: ["solo", "client", "coach"],
+  },
   {
     id: "consults",
     date: "2026-12-07",

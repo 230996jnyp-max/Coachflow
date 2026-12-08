@@ -32,6 +32,8 @@ export interface ChatReply {
   links: HelpLink[];
   suggestions: string[];
   mode: "ai" | "basic";
+  /** No note covered it (the "I can only help with CoachFlow" or "I'm not sure" reply), so Flow may show its own fallback instead. */
+  unanswered?: boolean;
 }
 
 /** What the bot says to anything that isn't about using CoachFlow (or that it has no note for). */
@@ -69,7 +71,7 @@ export function cleanTurns(v: unknown): ChatTurn[] {
   return turns;
 }
 
-const scopeReply = (auds: Audience[]): ChatReply => ({ reply: SCOPE_REPLY, links: [SUPPORT_LINK], suggestions: SUGGESTIONS[auds.includes("gym") ? "gym" : auds[0]] ?? SUGGESTIONS.public, mode: "basic" });
+const scopeReply = (auds: Audience[]): ChatReply => ({ unanswered: true, reply: SCOPE_REPLY, links: [SUPPORT_LINK], suggestions: SUGGESTIONS[auds.includes("gym") ? "gym" : auds[0]] ?? SUGGESTIONS.public, mode: "basic" });
 
 /** Plain-keyword answer from the notes: used with no AI keys, on a busy minute, or when the AI call fails. */
 function basicAnswer(question: string, auds: Audience[], hits: { entry: HelpEntry; score: number }[]): ChatReply {
@@ -78,7 +80,7 @@ function basicAnswer(question: string, auds: Audience[], hits: { entry: HelpEntr
     return { reply: "Hi! I'm CoachFlow's help assistant. Ask me how to do something or where to find it, and I'll point you the right way.", links: [], suggestions: SUGGESTIONS[auds.includes("gym") ? "gym" : auds[0]] ?? SUGGESTIONS.public, mode: "basic" };
   }
   const best = hits[0];
-  if (!best || best.score < 2) return { reply: UNKNOWN_REPLY, links: [SUPPORT_LINK], suggestions: [], mode: "basic" };
+  if (!best || best.score < 2) return { reply: UNKNOWN_REPLY, links: [SUPPORT_LINK], suggestions: [], mode: "basic", unanswered: true };
   const links = [...new Map(hits.slice(0, 2).flatMap((h) => linksFor(h.entry, auds)).map((l) => [l.href, l])).values()].slice(0, 3);
   return { reply: best.entry.answer, links, suggestions: [], mode: "basic" };
 }

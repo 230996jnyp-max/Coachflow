@@ -51,6 +51,8 @@ export function WhatsNew() {
     markNewsSeen(news.map((n) => n.id));
   };
   const top = news.slice(0, 3);
+  // Something worth doing straight away (like choosing your phone tabs) gets its own button.
+  const cta = news.find((n) => n.cta && n.href);
 
   return (
     <div role="region" aria-label="What's new" className="fixed inset-x-3 top-16 z-[70] rounded-2xl border border-accent/40 bg-surface p-4 shadow-2xl md:left-auto md:right-4 md:top-4 md:w-96">
@@ -83,6 +85,15 @@ export function WhatsNew() {
               >
                 Show me (1 minute)
               </Button>
+            )}
+            {cta && (
+              <Link
+                href={cta.href!}
+                onClick={dismiss}
+                className="inline-flex min-h-9 items-center rounded-xl bg-accent px-3 text-sm font-semibold text-on-accent"
+              >
+                {cta.hrefLabel ?? "Open"}
+              </Link>
             )}
             {news.length > 0 && (
               <Link href="/whats-new" onClick={() => markToursSeen(ids)} className="inline-flex min-h-9 items-center rounded-xl border border-line bg-field px-3 text-sm font-semibold text-ink hover:border-accent/50">

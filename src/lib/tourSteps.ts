@@ -32,6 +32,8 @@ export interface TourStep {
   needsConsults?: boolean;
   /** Skipped for under-18s (the AI trainer and consults are for adults). */
   adultsOnly?: boolean;
+  /** Only on a phone (the bottom tab bar only exists there). */
+  phoneOnly?: boolean;
 }
 
 export interface TourSection {
@@ -174,6 +176,13 @@ const PERSONAL_BASICS: TourStep[] = [
 const SOLO_NEW: TourStep[] = [
   {
     route: "/home",
+    targets: ["mobile-tabs"],
+    phoneOnly: true,
+    title: "Your tabs, your choice",
+    text: "This bar is yours to arrange. Home always stays first; pick the other four (for example Workout, AI trainer or Progress) in Settings, Appearance, Bottom tabs. Everything else is under All pages, the grid button at the top right.",
+  },
+  {
+    route: "/home",
     targets: ["nav-ai-trainer"],
     adultsOnly: true,
     title: "Your AI trainer",
@@ -204,9 +213,16 @@ const SOLO_NEW: TourStep[] = [
 const COACH_NEW: TourStep[] = [
   {
     route: "/trainer",
-    targets: ["nav-my-training"],
-    title: "My training",
-    text: "Track your own workouts, progress and food, with a weekly goal and streak on your dashboard. It's private to you: never in client lists, your numbers or billing.",
+    targets: ["mobile-tabs"],
+    phoneOnly: true,
+    title: "Your tabs, your choice",
+    text: "This bar is yours to arrange. Dashboard always stays first; pick the other four (for example Clients, Business or Consults) in Settings, Appearance, Bottom tabs. Everything else is under All pages, the grid button at the top right.",
+  },
+  {
+    route: "/workout",
+    targets: ["workout-self", "nav-my-training"],
+    title: "Train yourself",
+    text: "Log your own workouts right here on the Workout tab, under logging for a client. Your history, progress and food are in My training, with a weekly goal and streak on your dashboard. It's private to you: never in client lists, your numbers or billing.",
   },
   {
     route: "/trainer",
@@ -230,6 +246,13 @@ const COACH_NEW: TourStep[] = [
 ];
 
 const CLIENT_NEW: TourStep[] = [
+  {
+    route: "/home",
+    targets: ["mobile-tabs"],
+    phoneOnly: true,
+    title: "Your tabs, your choice",
+    text: "This bar is yours to arrange. Home always stays first; pick the other four (for example Book, Messages or Progress) in Settings, Appearance, Bottom tabs. Everything else is under All pages, the grid button at the top right.",
+  },
   {
     route: "/home",
     targets: ["flow"],
@@ -341,6 +364,8 @@ export type PlayedStep = TourStep & { sectionId: TourId; sectionLabel: string };
 
 export interface TourCtx {
   firstClientId: string | null;
+  /** The screen is a phone (narrower than the md breakpoint). */
+  phone?: boolean;
 }
 
 /** The steps to play for these sections, with the ones that don't apply to this person left out. */
@@ -355,6 +380,7 @@ export function stepsFor(ids: TourId[], who: TourWho, ctx: TourCtx): PlayedStep[
       if (st.perms && !st.perms.some((p) => who.gymPerms?.includes(p))) continue;
       if (st.needsConsults && !who.consults) continue;
       if (st.adultsOnly && who.isMinor) continue;
+      if (st.phoneOnly && !ctx.phone) continue;
       out.push({ ...st, sectionId: s.id, sectionLabel: s.label });
     }
   }
