@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Compass, KeyRound, LifeBuoy, Mail, MapPin, Moon, Pencil, Plus, Trash2 } from "lucide-react";
+import { Bell, Compass, KeyRound, LifeBuoy, Mail, MapPin, Moon, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { OpenHelpButton } from "@/components/help/OpenHelpButton";
 import { useEffect, useState } from "react";
@@ -31,6 +31,7 @@ import { sectionsFor } from "@/lib/tourSteps";
 import { deleteGym, saveGym, savePrefs, setUnit, updateSettings } from "@/lib/store";
 import type { GymLocation } from "@/lib/types";
 import { AccentPicker, BackgroundPicker, CoachBranding, HomeLayoutEditor, PhotoField } from "./Personal";
+import { BottomTabsEditor } from "./BottomTabs";
 
 /** A titled block inside a category page. */
 function Block({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
@@ -233,6 +234,11 @@ export function AppearanceSection() {
       <Block title="Home screen" hint="Show, hide and reorder what you see first.">
         <HomeLayoutEditor />
       </Block>
+      <div id="bottom-tabs" className="scroll-mt-24">
+        <Block title="Bottom tabs (phone)" hint="Choose what's in the bar at the bottom of your phone screen.">
+          <BottomTabsEditor />
+        </Block>
+      </div>
       <Block title="Celebrations">
         <Toggle checked={p.celebrate !== false} onChange={(v) => savePrefs({ celebrate: v })} label="Confetti when you earn a badge" />
       </Block>
@@ -420,6 +426,11 @@ export function HelpSection() {
   const parts = sectionsFor(who);
   return (
     <Card className="space-y-5 p-5">
+      <Block title="What's new" hint="The latest in CoachFlow, picked for how you use it.">
+        <Link href="/whats-new" className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-field px-3 text-sm font-semibold text-ink hover:border-accent/50">
+          <Sparkles size={15} className="text-accent" /> See what&apos;s new
+        </Link>
+      </Block>
       <Block title="Guided tour" hint="Watch the tour again, or just the part you want.">
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
           {parts.map((p) => (

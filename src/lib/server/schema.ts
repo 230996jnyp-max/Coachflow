@@ -846,6 +846,8 @@ export const gymBilling = pgTable(
   {
     gymId: text("gym_id").primaryKey(),
     status: text("status").notNull().default("TRIALING"),
+    /** Exempted from payment by the platform owner (Admin > Users; column added in schemaExemptions.ts). */
+    exempt: boolean("exempt").notNull().default(false),
     stripeCustomerId: text("stripe_customer_id"),
     stripeSubscriptionId: text("stripe_subscription_id"),
     priceCents: integer("price_cents"),

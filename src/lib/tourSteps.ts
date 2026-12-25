@@ -9,9 +9,11 @@ import type { GymPerm } from "./gymPerms";
  *   forms    clients:  their forms, and making the app yours
  *   gym      anyone with gym access: the gym portal, shown by the permissions they have. Starts the first time they open the Gym page
  *   admin    the platform owner: Users (coaches, gyms, solo users, clients) and AI usage. Starts the first time they open Admin
+ *   solo-new / coach-new / client-new   the big features since mid-November (AI trainer, Flow, My training, Autopilot, consults once
+ *            they are switched on). New accounts get them with the basics; existing accounts are offered them once ("What's new").
  */
 
-export type TourId = "basics" | "clients" | "forms" | "gym" | "admin";
+export type TourId = "basics" | "clients" | "forms" | "gym" | "admin" | "solo-new" | "coach-new" | "client-new";
 
 export interface TourStep {
   /** The page it belongs to. ":firstClient" stands for the first active client of the coach (such a step is skipped when there is none). */
@@ -26,6 +28,12 @@ export interface TourStep {
   needsClient?: boolean;
   /** Skipped unless the person has at least one of these gym permissions. */
   perms?: GymPerm[];
+  /** Skipped until video consults are switched on in this deployment. */
+  needsConsults?: boolean;
+  /** Skipped for under-18s (the AI trainer and consults are for adults). */
+  adultsOnly?: boolean;
+  /** Only on a phone (the bottom tab bar only exists there). */
+  phoneOnly?: boolean;
 }
 
 export interface TourSection {
@@ -45,6 +53,10 @@ export interface TourWho {
   isOwner: boolean;
   /** The person's gym permissions when they have gym access (an active gym and at least one permission), else null. */
   gymPerms: GymPerm[] | null;
+  /** Under 18. */
+  isMinor?: boolean;
+  /** Video consults are switched on here (GET /api/features). Until then nothing about them is shown. */
+  consults?: boolean;
 }
 
 /* ---------------- Basics ---------------- */
@@ -160,6 +172,95 @@ const PERSONAL_BASICS: TourStep[] = [
   },
 ];
 
+/* ---------------- What's new since mid-November ---------------- */
+const SOLO_NEW: TourStep[] = [
+  {
+    route: "/home",
+    targets: ["mobile-tabs"],
+    phoneOnly: true,
+    title: "Your tabs, your choice",
+    text: "This bar is yours to arrange. Home always stays first; pick the other four (for example Workout, AI trainer or Progress) in Settings, Appearance, Bottom tabs. Everything else is under All pages, the grid button at the top right.",
+  },
+  {
+    route: "/home",
+    targets: ["nav-ai-trainer"],
+    adultsOnly: true,
+    title: "Your AI trainer",
+    text: "Answer a short health check, your goal and the days you can train, and it writes this week's workouts. Next week gets a little harder or easier from what you actually logged, and 'Something hurts' pauses it. S$30 a month, with the AI assistant included.",
+  },
+  {
+    route: "/home",
+    targets: ["flow"],
+    title: "Meet Flow, your assistant",
+    text: "Tap the round mic and say 'start my workout' or 'log my weight 72.5', or open the chat on a computer. Ask how-to questions too. Turn on Hey Flow to talk hands-free while CoachFlow is open (Android and computers).",
+  },
+  {
+    route: "/settings",
+    targets: ["settings-appearance"],
+    title: "Make your home screen yours",
+    text: "Hide the sections you don't use and put the ones you do in your order: Settings, Appearance, Home screen.",
+  },
+  {
+    route: "/home",
+    targets: ["nav-consult"],
+    needsConsults: true,
+    adultsOnly: true,
+    title: "Consult a trainer",
+    text: "Book a one-hour video call with a CoachFlow trainer for S$50. Your card is held, not charged, until a trainer accepts, and you get a written summary with next steps afterwards.",
+  },
+];
+
+const COACH_NEW: TourStep[] = [
+  {
+    route: "/trainer",
+    targets: ["mobile-tabs"],
+    phoneOnly: true,
+    title: "Your tabs, your choice",
+    text: "This bar is yours to arrange. Dashboard always stays first; pick the other four (for example Clients, Business or Consults) in Settings, Appearance, Bottom tabs. Everything else is under All pages, the grid button at the top right.",
+  },
+  {
+    route: "/workout",
+    targets: ["workout-self", "nav-my-training"],
+    title: "Train yourself",
+    text: "Log your own workouts right here on the Workout tab, under logging for a client. Your history, progress and food are in My training, with a weekly goal and streak on your dashboard. It's private to you: never in client lists, your numbers or billing.",
+  },
+  {
+    route: "/trainer",
+    targets: ["flow"],
+    title: "Meet Flow, your assistant",
+    text: "Ask 'who's next?', 'who's low on credits?' or 'book Sarah for Tuesday 6pm'. Bookings, moves and cancellations are read back and only happen when you tap Confirm. Asking in your own words is an add-on: S$10 a month, or included when your gym has it.",
+  },
+  {
+    route: "/clients",
+    targets: ["clients-autopilot"],
+    title: "Autopilot",
+    text: "Let CoachFlow send reminders and follow-ups to clients for you, based on rules you choose, with smart replies ready when they message.",
+  },
+  {
+    route: "/trainer",
+    targets: ["nav-consult"],
+    needsConsults: true,
+    title: "Video consults",
+    text: "People training on their own can book a one-hour video consult. Accept a request to take it; you're paid S$35 of the S$50, 48 hours after the call. Turn consults on in Settings, Public page & consults.",
+  },
+];
+
+const CLIENT_NEW: TourStep[] = [
+  {
+    route: "/home",
+    targets: ["mobile-tabs"],
+    phoneOnly: true,
+    title: "Your tabs, your choice",
+    text: "This bar is yours to arrange. Home always stays first; pick the other four (for example Book, Messages or Progress) in Settings, Appearance, Bottom tabs. Everything else is under All pages, the grid button at the top right.",
+  },
+  {
+    route: "/home",
+    targets: ["flow"],
+    title: "Meet Flow, your assistant",
+    text: "Tap the mic and say 'how many sessions do I have left?' or 'book with my coach on Tuesday at 6pm'. Bookings are read back and only happen when you tap Confirm. Ask how-to questions too.",
+  },
+];
+
 /* ---------------- Clients, forms and assessments (coach) ---------------- */
 const COACH_CLIENTS: TourStep[] = [
   {
@@ -238,15 +339,24 @@ export function sectionsFor(who: TourWho): TourSection[] {
     const out: TourSection[] = [
       { id: "basics", label: "The basics", blurb: "Schedule, clients, workouts and notifications", steps: COACH_BASICS },
       { id: "clients", label: "Clients, forms and assessments", blurb: "Add and import clients, preview the forms, assessments, and making CoachFlow yours", steps: COACH_CLIENTS, whatsNew: true },
+      { id: "coach-new", label: "New: My training, Flow and Autopilot", blurb: who.consults ? "Your own training, the voice assistant, Autopilot and video consults" : "Your own training, the voice assistant and Autopilot", steps: COACH_NEW, whatsNew: true },
     ];
     if (who.gymPerms && who.gymPerms.length) out.push({ id: "gym", label: "Gym portal", blurb: "Your gym's schedule, hours, team, roles and settings", steps: GYM_STEPS, autoOnVisit: "/gym-admin" });
     if (who.isOwner) out.push({ id: "admin", label: "Admin", blurb: "Users, gyms and AI usage", steps: ADMIN_STEPS, autoOnVisit: "/admin" });
     return out;
   }
-  if (who.isPersonal) return [{ id: "basics", label: "The basics", blurb: "Your home, workouts and progress", steps: PERSONAL_BASICS }];
+  if (who.isPersonal) {
+    const label = who.isMinor ? "New: Flow and your home screen" : "New: AI trainer and Flow";
+    const blurb = who.isMinor ? "The voice assistant, and arranging your home screen" : who.consults ? "Your AI trainer, the voice assistant, your home screen and video consults" : "Your AI trainer, the voice assistant and your home screen";
+    return [
+      { id: "basics", label: "The basics", blurb: "Your home, workouts and progress", steps: PERSONAL_BASICS },
+      { id: "solo-new", label, blurb, steps: SOLO_NEW, whatsNew: true },
+    ];
+  }
   return [
     { id: "basics", label: "The basics", blurb: "Home, booking, workouts, progress and chat", steps: CLIENT_BASICS },
     { id: "forms", label: "Your forms and settings", blurb: "The forms your coach asks for, and making the app yours", steps: CLIENT_FORMS, whatsNew: true },
+    { id: "client-new", label: "New: Flow, your assistant", blurb: "Ask about your sessions and book by voice or text", steps: CLIENT_NEW, whatsNew: true },
   ];
 }
 
@@ -254,6 +364,8 @@ export type PlayedStep = TourStep & { sectionId: TourId; sectionLabel: string };
 
 export interface TourCtx {
   firstClientId: string | null;
+  /** The screen is a phone (narrower than the md breakpoint). */
+  phone?: boolean;
 }
 
 /** The steps to play for these sections, with the ones that don't apply to this person left out. */
@@ -266,6 +378,9 @@ export function stepsFor(ids: TourId[], who: TourWho, ctx: TourCtx): PlayedStep[
     for (const st of s.steps) {
       if (st.needsClient && !ctx.firstClientId) continue;
       if (st.perms && !st.perms.some((p) => who.gymPerms?.includes(p))) continue;
+      if (st.needsConsults && !who.consults) continue;
+      if (st.adultsOnly && who.isMinor) continue;
+      if (st.phoneOnly && !ctx.phone) continue;
       out.push({ ...st, sectionId: s.id, sectionLabel: s.label });
     }
   }

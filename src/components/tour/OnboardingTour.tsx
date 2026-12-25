@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTourWho } from "@/components/tour/useTourWho";
 import { Button } from "@/components/ui";
 import { completeOnboarding, deviceOnboarded, markToursSeen } from "@/lib/store";
@@ -30,12 +30,26 @@ const CARD_H = 236;
  * them after its first sign-in; the gym and Admin parts start the first time those pages are opened; any part can be replayed from
  * Settings. Someone who finished the tour before a part existed is offered it once (see WhatsNew).
  */
+/** Narrower than the md breakpoint (where the sidebar becomes the phone's bottom bar). */
+function usePhone(): boolean {
+  return useSyncExternalStore(
+    (l) => {
+      const mq = window.matchMedia("(max-width: 767px)");
+      mq.addEventListener("change", l);
+      return () => mq.removeEventListener("change", l);
+    },
+    () => window.matchMedia("(max-width: 767px)").matches,
+    () => false,
+  );
+}
+
 export function OnboardingTour() {
   const { user, who, firstClientId, seen } = useTourWho();
   const tour = useTour();
   const router = useRouter();
   const pathname = usePathname();
-  const ctx = useMemo(() => ({ firstClientId }), [firstClientId]);
+  const phone = usePhone();
+  const ctx = useMemo(() => ({ firstClientId, phone }), [firstClientId, phone]);
   const steps = useMemo(() => stepsFor(tour.ids, who, ctx), [tour.ids, who, ctx]);
   const index = Math.min(tour.step, Math.max(0, steps.length - 1));
   const step = steps[index];

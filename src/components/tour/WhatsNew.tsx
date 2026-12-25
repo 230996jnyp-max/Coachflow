@@ -1,30 +1,43 @@
 "use client";
 
 import { Sparkles, X } from "lucide-react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useTourWho } from "@/components/tour/useTourWho";
+import { useWhatsNew } from "@/components/whatsnew/useWhatsNew";
 import { Button } from "@/components/ui";
-import { markToursSeen } from "@/lib/store";
+import { markNewsSeen, markToursSeen } from "@/lib/store";
 import { startTour, useTour } from "@/lib/tour";
 import { whatsNewFor } from "@/lib/tourSteps";
 
 /**
- * Someone who finished the guided tour before a part of it existed (the clients and forms part for a coach, the forms part for a client)
- * is offered it once: "Show me" plays just that part, "Not now" and the close button both remember the answer so it isn't offered again.
- * It can always be replayed from Settings, Legal & help.
+ * Offered once to someone who has used CoachFlow before: the new What's new entries that apply to them, and any new part of the guided
+ * tour they haven't seen. "Show me" plays the new tour parts, "See what's new" opens the page, and "Not now" or the close button
+ * remember the answer so it isn't offered again. Everything stays on the What's new page and in Settings, Legal & help.
  */
 export function WhatsNew() {
   const { user, who, seen } = useTourWho();
+  const { unseen } = useWhatsNew();
   const tour = useTour();
   const pathname = usePathname();
   const [ready, setReady] = useState(false);
 
   const seenKey = seen.join(",");
   const parts = useMemo(() => whatsNewFor(who, seenKey ? seenKey.split(",") : [], user?.hasCompletedOnboarding === true), [who, seenKey, user?.hasCompletedOnboarding]);
+  // A brand-new account gets the full tour first; the news waits until they've finished it.
+  const news = user?.hasCompletedOnboarding === true ? unseen : [];
 
-  // Not the moment someone signs in, and never on screens where they are busy.
-  const show = !!user && !user.mustChangePassword && parts.length > 0 && !tour.active && !pathname.startsWith("/floor") && !pathname.startsWith("/workout/") && !pathname.startsWith("/settings/password");
+  // Not the moment someone signs in, and never on screens where they are busy (or on the What's new page itself).
+  const show =
+    !!user &&
+    !user.mustChangePassword &&
+    (parts.length > 0 || news.length > 0) &&
+    !tour.active &&
+    !pathname.startsWith("/floor") &&
+    !pathname.startsWith("/workout/") &&
+    !pathname.startsWith("/settings/password") &&
+    !pathname.startsWith("/whats-new");
   useEffect(() => {
     if (!show) return;
     const t = setTimeout(() => setReady(true), 2500);
@@ -33,7 +46,13 @@ export function WhatsNew() {
 
   if (!show || !ready) return null;
   const ids = parts.map((p) => p.id);
-  const dismiss = () => markToursSeen(ids);
+  const dismiss = () => {
+    markToursSeen(ids);
+    markNewsSeen(news.map((n) => n.id));
+  };
+  const top = news.slice(0, 3);
+  // Something worth doing straight away (like choosing your phone tabs) gets its own button.
+  const cta = news.find((n) => n.cta && n.href);
 
   return (
     <div role="region" aria-label="What's new" className="fixed inset-x-3 top-16 z-[70] rounded-2xl border border-accent/40 bg-surface p-4 shadow-2xl md:left-auto md:right-4 md:top-4 md:w-96">
@@ -42,21 +61,45 @@ export function WhatsNew() {
         <div className="min-w-0 flex-1">
           <div className="font-bold">New in CoachFlow</div>
           <ul className="mt-1 space-y-1 text-sm text-muted">
-            {parts.map((p) => (
-              <li key={p.id}>
-                <span className="font-semibold text-ink">{p.label}.</span> {p.blurb}.
-              </li>
-            ))}
+            {top.length > 0
+              ? top.map((n) => (
+                  <li key={n.id}>
+                    <span className="font-semibold text-ink">{n.title}</span>
+                  </li>
+                ))
+              : parts.map((p) => (
+                  <li key={p.id}>
+                    <span className="font-semibold text-ink">{p.label}.</span> {p.blurb}.
+                  </li>
+                ))}
+            {news.length > top.length && <li>…and {news.length - top.length} more.</li>}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              size="sm"
-              onClick={() => {
-                startTour(ids);
-              }}
-            >
-              Show me (1 minute)
-            </Button>
+            {ids.length > 0 && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  markNewsSeen(news.map((n) => n.id));
+                  startTour(ids);
+                }}
+              >
+                Show me (1 minute)
+              </Button>
+            )}
+            {cta && (
+              <Link
+                href={cta.href!}
+                onClick={dismiss}
+                className="inline-flex min-h-9 items-center rounded-xl bg-accent px-3 text-sm font-semibold text-on-accent"
+              >
+                {cta.hrefLabel ?? "Open"}
+              </Link>
+            )}
+            {news.length > 0 && (
+              <Link href="/whats-new" onClick={() => markToursSeen(ids)} className="inline-flex min-h-9 items-center rounded-xl border border-line bg-field px-3 text-sm font-semibold text-ink hover:border-accent/50">
+                See what&apos;s new
+              </Link>
+            )}
             <Button size="sm" variant="ghost" onClick={dismiss}>
               Not now
             </Button>

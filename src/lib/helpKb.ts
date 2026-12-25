@@ -237,7 +237,7 @@ export const HELP: HelpEntry[] = [
     id: "solo-consult",
     title: "Talk to a coach by video (consult)",
     keys: "consult video call coach talk book coach online session s$50 one off advice call",
-    answer: "A consult is a one-off video call with a coach, S$50. You pick a coach, choose a time, and get a written summary with recommended actions afterwards.",
+    answer: "A consult is a one-hour video call with a CoachFlow trainer, S$50, for people training on their own. When you book, your card is held, not charged; you are charged when a trainer accepts, and the first trainer to accept takes it. If nobody accepts within 30 minutes the hold is released. Afterwards you get a written summary with next steps.",
     links: [{ label: "Consults", href: "/consult" }],
   },
   {

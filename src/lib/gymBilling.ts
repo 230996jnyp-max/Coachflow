@@ -26,6 +26,8 @@ export interface GymBillingFields {
   status: string;
   periodEnd: Date | null;
   pastDueSince: Date | null;
+  /** Exempted from payment by the platform owner (Admin > Users), whatever its trial or subscription says. */
+  exempt?: boolean;
 }
 
 export interface GymPlanState {
@@ -40,7 +42,7 @@ const DAY = 86_400_000;
 
 /** What a gym's billing really is right now, from the fields we keep. */
 export function gymPlanState(b: GymBillingFields, now = new Date()): GymPlanState {
-  if (b.free && !b.hasSubscription) return { status: "FREE", blocked: false, graceDaysLeft: null };
+  if (b.exempt || (b.free && !b.hasSubscription)) return { status: "FREE", blocked: false, graceDaysLeft: null };
   if (b.hasSubscription) {
     if (b.status === "PAST_DUE") {
       const since = b.pastDueSince ?? now;

@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { sendTrialReminders } from "@/lib/server/billing";
 import { sweep } from "@/lib/server/consult";
+import { sweepExemptions } from "@/lib/server/exemptions";
 import { sendGymReminders } from "@/lib/server/gymPlan";
 import { retryPendingRewards } from "@/lib/server/referrals";
 
@@ -24,5 +25,6 @@ export async function GET(req: Request) {
   const rewards = await retryPendingRewards(); // referral free months that could not be given yet
   const gyms = await sendGymReminders(process.env.APP_URL || new URL(req.url).origin); // gym free month ending, failed payment grace running out
   const consults = await sweep(true); // consult holds nobody took, hours that ended, trainer shares now due
-  return NextResponse.json({ ok: true, ...sent, rewards, gyms, consults });
+  const exemptions = await sweepExemptions(); // payment exemptions whose end date passed, and a week's heads-up before one ends
+  return NextResponse.json({ ok: true, ...sent, rewards, gyms, consults, exemptions });
 }

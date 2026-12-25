@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { AI_PLAN_CENTS } from "@/lib/aiPlan";
 import { aiPlanView } from "@/lib/server/aiPlan";
 import { runStaffVoiceModel, runVoiceModel } from "@/lib/server/voiceModel";
 import { requireUser } from "@/lib/server/auth";
@@ -40,7 +41,11 @@ const quoted = (xs: string[]) => xs.map((c) => `"${c}"`).join(", ");
 type Answer = { intent: string; reply: string; data?: unknown; extra?: Record<string, unknown> };
 const say = (intent: string, reply: string, data: unknown = null, extra: Record<string, unknown> = {}): Answer => ({ intent, reply, data, extra });
 /** Flow mode: not a command (and nothing for Claude), so the help chat answers. */
-const passOn = (): Answer => say("unknown", "", null, { pass: true });
+/**
+ * Flow mode: not a command (and nothing for Claude), so the help chat answers. `fallback` is what Flow shows instead if the help chat has
+ * no answer either: what the free commands can do and, where something can be bought, what the AI add-on would do.
+ */
+const passOn = (fallback: string, upgrade = false): Answer => say("unknown", "", null, { pass: true, fallback, ...(upgrade ? { upgrade: true } : {}) });
 /** A change that waits for the person to tap Confirm. */
 const toConfirm = (intent: string, r: Prepared | { error: string }): Answer => ("error" in r ? say(intent, r.error) : say(intent, `${r.summary} Tap Confirm to go ahead.`, null, { confirm: { action: r.action, summary: r.summary, token: r.token } }));
 
@@ -172,9 +177,12 @@ async function soloCommand(me: UserRow, transcript: string, flow = false): Promi
         const m = await runVoiceModel(me, transcript);
         if (m) return say("model", m.reply, m.data, { via: "model", ...(m.limited ? { limited: true } : {}), ...(m.data.toolCalls.length ? { changed: true } : {}) });
       }
-      if (flow) return passOn();
-      const hint = access.enforced && access.eligible && !access.assistant ? " To ask in your own words, get the AI trainer plan (S$30 a month, includes the AI assistant) in the AI trainer tab." : "";
-      return say("unknown", `I didn't catch that. Try one of these: ${quoted(SOLO_EXAMPLE_COMMANDS)}.${hint}`, null, hint ? { upgrade: true } : {});
+      const upsell = access.enforced && access.eligible && !access.assistant;
+      const msg = upsell
+        ? `I can't do that with the free commands. With the AI trainer plan (${money(AI_PLAN_CENTS.TRAINER)} a month, with the AI assistant included), I can answer in your own words, like "how did my week go?" or "what should I train today?". You can get it in the AI trainer tab. For now, try: ${quoted(SOLO_EXAMPLE_COMMANDS.slice(0, 3))}.`
+        : `I can't do that yet. Try one of these: ${quoted(SOLO_EXAMPLE_COMMANDS)}.`;
+      if (flow) return passOn(msg, upsell);
+      return say("unknown", msg, null, upsell ? { upgrade: true } : {});
     }
   }
 }
@@ -205,8 +213,11 @@ async function clientCommand(me: UserRow, transcript: string, flow = false): Pro
       return toConfirm("book-own", await prepareOwnBook(me, cmd));
     default:
       // Clients of a coach get the basic commands only (no AI model): their coach is the person to ask anything else.
-      if (flow) return passOn();
-      return say("unknown", `I didn't catch that. Try one of these: ${quoted(TRAINEE_EXAMPLE_COMMANDS)}. For anything else, message your coach.`);
+      {
+        const msg = `I can't do that yet. Try one of these: ${quoted(TRAINEE_EXAMPLE_COMMANDS)}. For anything else, message your coach.`;
+        if (flow) return passOn(msg);
+        return say("unknown", msg);
+      }
   }
 }
 
@@ -301,15 +312,20 @@ async function coachCommand(me: UserRow, transcript: string, access: VoiceAccess
         const m = await runStaffVoiceModel(me, transcript, access);
         if (m) return say("model", m.reply, m.data, { via: "model", ...(m.limited ? { limited: true } : {}), ...(m.confirm ? { confirm: { action: m.confirm.action, summary: m.confirm.summary, token: m.confirm.token } } : {}) });
       }
-      if (flow) return passOn();
       const examples = [...COACH_EXAMPLE_COMMANDS.slice(0, 4), ...(g?.today ? ["What's on across the gym today?"] : [])];
+      const can = 'I can answer in your own words, like "how is Sarah doing lately?", and suggest bookings for you to confirm';
       const hint =
         access.canBuy === "GYM"
-          ? ` To ask in your own words, add AI to the voice assistant for the whole gym (${money(access.prices.GYM)} a month).`
+          ? `With AI added to the voice assistant for the whole gym (${money(access.prices.GYM)} a month), ${can}. Add it from the plan strip below.`
           : access.canBuy === "COACH"
-            ? ` To ask in your own words, add AI to your voice assistant (${money(access.prices.COACH)} a month).`
-            : "";
-      return say("unknown", `I didn't catch that. Try one of these: ${quoted(examples)}.${hint}`, null, hint ? { upgrade: true } : {});
+            ? `With the voice assistant add-on (${money(access.prices.COACH)} a month), ${can}. Add it from the plan strip below.`
+            : access.enforced && !access.claude
+              ? `Your gym's owner can add AI to the voice assistant for everyone (${money(access.prices.GYM)} a month): then ${can}.`
+              : "";
+      const msg = hint ? `I can't do that with the free commands. ${hint} For now, try: ${quoted(examples)}.` : `I can't do that yet. Try one of these: ${quoted(examples)}.`;
+      const upgrade = access.canBuy !== null && !!hint;
+      if (flow) return passOn(msg, upgrade);
+      return say("unknown", msg, null, upgrade ? { upgrade: true } : {});
     }
   }
 }

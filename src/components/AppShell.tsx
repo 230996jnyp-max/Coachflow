@@ -8,34 +8,16 @@ import { refreshPendingCount, usePendingCoachRequests } from "@/lib/adminPending
 import { CheckoutReturnScreen } from "@/components/billing/CheckoutReturnScreen";
 import { useBilling, useBillingLoader, useCheckoutReturn, useCheckoutReturnState } from "@/lib/billingState";
 import { useNicheStepPending } from "@/lib/nicheGate";
-import {
-  Apple,
-  BarChart3,
-  Building2,
-  CalendarDays,
-  ChevronsLeft,
-  ChevronsRight,
-  Dumbbell,
-  HeartPulse,
-  Home,
-  LayoutDashboard,
-  LineChart,
-  ListChecks,
-  MessageCircle,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  Timer,
-  UserRound,
-  Users,
-  Video,
-} from "lucide-react";
+import { ChevronsLeft, ChevronsRight, Dumbbell, LayoutGrid, MessageCircle, Timer } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { clientThread, coachThread, dismissToast, startChatSync, unreadFor, useChat } from "@/lib/chat";
 import { hasPortalAccess } from "@/lib/gymPerms";
 import { useViewer } from "@/lib/hooks";
+import { homeHref, resolveTabs } from "@/lib/navTabs";
+import { buildNav, navKind, type NavItem } from "./nav";
+import { AllPagesSheet } from "./AllPagesSheet";
 import { refreshAccounts, refreshGroups, refreshSchedule } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { FloorBanner } from "./floor/FloorBanner";
@@ -48,46 +30,8 @@ import { InstallPrompt } from "./InstallPrompt";
 import { Splash } from "./Providers";
 import { TrialBar, TrialGate } from "./TrialBar";
 
-interface NavItem {
-  href: string;
-  label: string;
-  icon: ReactNode;
-  mobile?: boolean;
-}
-
-const TRAINER_NAV: NavItem[] = [
-  { href: "/trainer", label: "Dashboard", icon: <LayoutDashboard size={22} />, mobile: true },
-  { href: "/clients", label: "Clients", icon: <Users size={22} />, mobile: true },
-  { href: "/schedule", label: "Schedule", icon: <CalendarDays size={22} />, mobile: true },
-  { href: "/workout", label: "Workout", icon: <Dumbbell size={22} />, mobile: true },
-  // The coach's own training (not their clients'). On a phone it opens from the dashboard card.
-  { href: "/my-training", label: "My training", icon: <HeartPulse size={22} /> },
-  { href: "/messages", label: "Messages", icon: <MessageCircle size={22} />, mobile: true },
-  { href: "/business", label: "Business", icon: <BarChart3 size={22} /> },
-  { href: "/consult", label: "Consults", icon: <Video size={22} /> },
-  { href: "/exercises", label: "Exercises", icon: <ListChecks size={22} /> },
-  { href: "/settings", label: "Settings", icon: <Settings size={22} /> },
-];
-
-const CLIENT_NAV: NavItem[] = [
-  { href: "/home", label: "Home", icon: <Home size={22} />, mobile: true },
-  { href: "/workout", label: "Workout", icon: <Dumbbell size={22} />, mobile: true },
-  { href: "/progress", label: "Progress", icon: <LineChart size={22} />, mobile: true },
-  { href: "/nutrition", label: "Nutrition", icon: <Apple size={22} />, mobile: true },
-  { href: "/book", label: "Book", icon: <CalendarDays size={22} />, mobile: true },
-  { href: "/messages", label: "Messages", icon: <MessageCircle size={22} />, mobile: true },
-  { href: "/exercises", label: "Exercises", icon: <ListChecks size={22} /> },
-  { href: "/settings", label: "Profile", icon: <UserRound size={22} /> },
-];
-/** Only for someone training on their own (no coach): the AI trainer. */
-const AI_TRAINER_NAV: NavItem = { href: "/ai-trainer", label: "AI trainer", icon: <Sparkles size={22} />, mobile: true };
-/** Someone on their own can pay for an hour with a real trainer (desktop menu; on phones it is on the AI trainer page). */
-const CONSULT_NAV: NavItem = { href: "/consult", label: "Consult a trainer", icon: <Video size={22} /> };
-
 const TRAINER_ONLY = ["/trainer", "/clients", "/schedule", "/floor", "/business", "/my-training"];
 const OWNER_ONLY = ["/admin"];
-const ADMIN_NAV: NavItem = { href: "/admin", label: "Admin", icon: <ShieldCheck size={22} /> };
-const GYM_NAV: NavItem = { href: "/gym-admin", label: "Gym", icon: <Building2 size={22} /> };
 const CLIENT_ONLY = ["/home", "/progress", "/book", "/nutrition", "/intake", "/pay"];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -95,6 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
+  const [allPages, setAllPages] = useState(false);
   const chat = useChat();
   const threads = useMemo(() => {
     if (!user) return [];
@@ -161,13 +106,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   // account, so signing in again does not ask; Settings → Coaching can reopen it to change it.
   if (isTrainer && (nicheStep || (db.settings.specialties ?? []).length === 0) && !user.mustChangePassword) return <NicheStep />;
 
-  // Someone training on their own has no booking, credits or coach chat; under-18s have no calorie tracking.
-  const baseClientNav = CLIENT_NAV.filter((n) => !(isPersonal && (n.href === "/book" || n.href === "/messages")) && !(isMinor && n.href === "/nutrition"));
-  // The AI trainer sits after Workout for someone on their own (not for under-18s: no AI features for them).
-  const clientNav = isPersonal && !isMinor ? [...baseClientNav.slice(0, 2), AI_TRAINER_NAV, CONSULT_NAV, ...baseClientNav.slice(2)] : baseClientNav;
-  // A coach whose gym role opens the gym portal gets a Gym entry (on phones it is in the profile menu).
-  const withGym = hasPortalAccess(user.gym) ? [...TRAINER_NAV.slice(0, 4), GYM_NAV, ...TRAINER_NAV.slice(4)] : TRAINER_NAV;
-  const nav = isTrainer ? (user.isOwner ? [...withGym.slice(0, withGym.length - 2), ADMIN_NAV, ...withGym.slice(withGym.length - 2)] : withGym) : clientNav;
+  // The menu (lib: components/nav.tsx) and the phone's bottom bar: Home / Dashboard, then the four tabs they chose (or the defaults).
+  const navWho = { isTrainer, isPersonal, isMinor, isOwner: !!user.isOwner, gymAccess: hasPortalAccess(user.gym) };
+  const nav = buildNav(navWho);
+  const home = homeHref(isTrainer);
+  const tabHrefs = resolveTabs(nav.map((n) => n.href), navKind(navWho), user.prefs?.tabs);
+  const mobileNav = [nav.find((n) => n.href === home), ...tabHrefs.map((h) => nav.find((n) => n.href === h))].filter((n): n is NavItem => !!n);
   const active = (href: string) => pathname === href || pathname.startsWith(href + "/");
   const activeWorkout = db.workouts.find((w) => w.status === "ACTIVE" && w.loggedById === user.id);
   // A workout the coach is logging for a session on the gym floor leads back to that session, not to one person's workout.
@@ -238,6 +182,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Dumbbell size={20} />
           </Link>
           <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setAllPages(true)}
+              aria-label="All pages"
+              data-tour="all-pages"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-field text-ink"
+            >
+              <LayoutGrid size={19} />
+            </button>
             <NotificationBell />
             <ProfileMenu />
           </div>
@@ -258,6 +211,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ChatSync userId={user.id} threads={threads} />
       <OnboardingTour />
       <WhatsNew />
+      <AllPagesSheet open={allPages} onClose={() => setAllPages(false)} nav={nav} inBar={mobileNav.map((n) => n.href)} active={active} />
       {user.hasCompletedOnboarding && <InstallPrompt />}
       <ToastHost toasts={chat.toasts} onOpen={(thread) => { dismissToast(thread); router.push("/messages"); }} />
 
@@ -276,10 +230,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
 
       {/* Mobile bottom tab bar */}
-      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden">
+      <nav className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur md:hidden" aria-label="Your tabs" data-tour="mobile-tabs">
         <div className="flex">
-          {nav
-            .filter((n) => n.mobile)
+          {mobileNav
             .map((n) => (
               <Link
                 key={n.href}

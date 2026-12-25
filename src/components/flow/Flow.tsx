@@ -43,6 +43,8 @@ interface Msg {
 interface VoiceReply {
   reply: string;
   pass?: boolean;
+  /** With pass: what to say if the help chat has no answer either (the free commands, and what the AI add-on would do). */
+  fallback?: string;
   failed?: boolean;
   changed?: boolean;
   confirm?: { summary: string; token: string };
@@ -107,6 +109,8 @@ export function Flow() {
   const visible = useTabVisible();
 
   const [view, setView] = useState<"closed" | "sheet" | "chat">("closed");
+  const [dragY, setDragY] = useState(0);
+  const drag = useRef<{ y: number; t: number } | null>(null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -249,9 +253,11 @@ export function Flow() {
       try {
         let reply: Msg | null = null;
         let changed = false;
+        let fallback = "";
         // A command or a question about your own data goes to the voice assistant first; "how do I…" goes straight to the help chat.
         if (signedIn && !looksLikeHowTo(question)) {
           const r = await api<VoiceReply>("/api/voice-assistant", { body: { transcript: question, mode: "flow" } });
+          if (r.ok && r.data?.pass && r.data.fallback) fallback = r.data.fallback;
           if (r.ok && r.data && !r.data.pass) {
             const d = r.data;
             reply = { role: "assistant", content: d.reply, src: "voice", ...(d.failed ? { failed: true } : {}), ...(d.confirm ? { confirm: { summary: d.confirm.summary, token: d.confirm.token, state: "pending" as const } } : {}) };
@@ -264,12 +270,14 @@ export function Flow() {
         }
         if (!reply) {
           const turns = msgsRef.current.filter((m) => m.src === "help").map((m) => ({ role: m.role, content: m.content })).slice(-10);
-          const r = await api<{ reply: string; links: Link_[] }>("/api/help-chat", { body: { messages: turns } });
+          const r = await api<{ reply: string; links: Link_[]; unanswered?: boolean }>("/api/help-chat", { body: { messages: turns } });
           if (!r.ok || !r.data) {
             setError(r.error ?? "I couldn't answer that just now. Please try again, or contact support.");
             return;
           }
-          reply = { role: "assistant", content: r.data.reply, src: "help", links: r.data.links };
+          // Neither a command nor something the help notes cover: say what the voice assistant can do (and what the add-on would add)
+          // rather than "I can only help with CoachFlow".
+          reply = r.data.unanswered && fallback ? { role: "assistant", content: fallback, src: "voice" } : { role: "assistant", content: r.data.reply, src: "help", links: r.data.links };
         }
         commit([...msgsRef.current, reply]);
         if (changed) refreshAfterChange();
@@ -468,7 +476,25 @@ export function Flow() {
   const close = () => {
     discardRef.current = true;
     takeRef.current?.stop();
+    setDragY(0);
     setView("closed");
+  };
+  // Phone: pull the chat sheet down to close it (more than about a quarter of its height, or a quick flick).
+  const dragStart = (e: React.PointerEvent) => {
+    if (e.pointerType === "mouse" || (e.target as HTMLElement).closest("button")) return;
+    drag.current = { y: e.clientY, t: Date.now() };
+  };
+  const dragMove = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    setDragY(Math.max(0, e.clientY - drag.current.y));
+  };
+  const dragEnd = (e: React.PointerEvent) => {
+    if (!drag.current) return;
+    const dy = e.clientY - drag.current.y;
+    const fast = dy > 40 && Date.now() - drag.current.t < 250;
+    drag.current = null;
+    if (dy > 110 || fast) close();
+    else setDragY(0);
   };
   const chips = signedIn ? [...examplesFor(access).slice(0, 4), ...starters.slice(0, 3)] : starters;
   const working = phase !== "idle" || busy;
@@ -618,7 +644,7 @@ export function Flow() {
       {view === "closed" && placement === "full" && (
         <>
           {/* A computer, or someone not signed in: the chat bubble (a signed-in person has the mic inside it). */}
-          <button ref={opener} type="button" onClick={() => setView("chat")} aria-label="Open Flow, the help and voice assistant" className={`${FAB} ${POS} ${signedIn ? "hidden md:flex" : "flex"} h-12 w-12`}>
+          <button ref={opener} type="button" data-tour="flow" onClick={() => setView("chat")} aria-label="Open Flow, the help and voice assistant" className={`${FAB} ${POS} ${signedIn ? "hidden md:flex" : "flex"} h-12 w-12`}>
             {signedIn ? <Bot size={23} /> : <MessageCircleQuestion size={24} />}
             {wakeDot}
           </button>
@@ -627,6 +653,7 @@ export function Flow() {
             <button
               type="button"
               aria-label="Talk to Flow (hold for the typed chat)"
+              data-tour="flow"
               className={`${FAB} ${POS} flex h-14 w-14 select-none md:hidden`}
               onPointerDown={() => {
                 longPressed.current = false;
@@ -692,8 +719,27 @@ export function Flow() {
       )}
 
       {view === "chat" && (
-        <div role="dialog" aria-label="Flow: CoachFlow help and voice assistant" className="animate-fade-in fixed inset-0 z-50 flex flex-col bg-bg md:inset-auto md:bottom-6 md:right-6 md:h-[36rem] md:w-96 md:overflow-hidden md:rounded-2xl md:border md:border-line md:shadow-2xl">
-          <div className="pt-safe flex items-center gap-1 border-b border-line bg-surface px-4 py-3">
+        <>
+        {/* Tap anywhere outside to close; the page stays visible behind it. */}
+        <button type="button" tabIndex={-1} aria-hidden onClick={close} className="fixed inset-0 z-[49] cursor-default bg-black/20 md:bg-transparent" />
+        <div
+          role="dialog"
+          aria-label="Flow: CoachFlow help and voice assistant"
+          style={dragY > 0 ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}
+          className="animate-fade-in fixed inset-x-0 bottom-0 z-50 flex h-[48dvh] min-h-[320px] flex-col overflow-hidden rounded-t-2xl border-t border-line bg-bg shadow-2xl transition-transform md:inset-auto md:bottom-6 md:right-6 md:h-[26rem] md:min-h-0 md:w-[22rem] md:rounded-2xl md:border"
+        >
+          {/* Phone: drag this handle (or the header) down to close. */}
+          <div
+            className="flex touch-none justify-center bg-surface pb-0.5 pt-2 md:hidden"
+            onPointerDown={dragStart}
+            onPointerMove={dragMove}
+            onPointerUp={dragEnd}
+            onPointerCancel={dragEnd}
+            aria-hidden
+          >
+            <span className="h-1.5 w-10 rounded-full bg-line" />
+          </div>
+          <div className="flex items-center gap-1 border-b border-line bg-surface px-3 py-2 md:py-2.5" onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
             <span className="mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
               <Bot size={18} />
             </span>
@@ -766,6 +812,7 @@ export function Flow() {
             </p>
           </div>
         </div>
+        </>
       )}
     </>
   );
