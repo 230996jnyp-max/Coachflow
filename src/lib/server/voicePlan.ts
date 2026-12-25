@@ -6,6 +6,7 @@ import { aiPlansEnforced, aiPlanView } from "./aiPlan";
 import { isSoloUser } from "./aiTrainer";
 import { stripe, taxOn } from "./billing";
 import { db } from "./db";
+import { exemptNow } from "./exemptionCheck";
 import { notify } from "./groups";
 import { membershipOf } from "./gymOrg";
 import { badRequest, forbidden, HttpError } from "./http";
@@ -55,7 +56,10 @@ export async function voiceAccess(me: UserRow): Promise<VoiceAccessView> {
   const m = await activeGym(me);
   const gymRow = m ? await rowOf(m.gym.id) : null;
   const coachRow = await rowOf(me.id);
-  const via = claudeViaFor({ enforced, isAppOwner: me.role === "OWNER", gymPaid: planPaid(gymRow), coachPaid: planPaid(coachRow) });
+  // An exemption from the platform owner (Admin > Users) counts as paid.
+  const gymPaid = planPaid(gymRow) || (!!m && enforced && (await exemptNow("gym", m.gym.id, "voice")));
+  const coachPaid = planPaid(coachRow) || (enforced && (await exemptNow("user", me.id, "voice")));
+  const via = claudeViaFor({ enforced, isAppOwner: me.role === "OWNER", gymPaid, coachPaid });
   const gym = m
     ? { name: m.gym.name, today: m.perms.includes("schedule.view"), classes: m.perms.includes("schedule.view"), performance: m.perms.includes("hours.view"), money: m.isOwner }
     : null;

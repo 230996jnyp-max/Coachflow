@@ -140,7 +140,7 @@ export function PersonActions({ p, onAct, extra }: { p: Person; onAct: (a: Actio
   );
 }
 
-export function PersonCard({ p, open, onToggle, onAct }: { p: Person; open: boolean; onToggle: () => void; onAct: (a: Action) => void }) {
+export function PersonCard({ p, open, onToggle, onAct, badges, extra }: { p: Person; open: boolean; onToggle: () => void; onAct: (a: Action) => void; badges?: React.ReactNode; extra?: React.ReactNode }) {
   return (
     <Card className="p-0">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left">
@@ -152,6 +152,7 @@ export function PersonCard({ p, open, onToggle, onAct }: { p: Person; open: bool
             {p.disabled && <Badge className="border-danger/30 bg-danger/15 text-danger">Disabled</Badge>}
             {!p.active && !p.disabled && <Badge className="border-line">Archived</Badge>}
             {p.age === "under 18" && <Badge>Under 18</Badge>}
+            {badges}
           </div>
           <div className="truncate text-sm text-muted">{p.email || "No email"}</div>
           {p.kind === "client" && p.coachName && <div className="truncate text-xs text-muted">Coach: {p.coachName}</div>}
@@ -162,7 +163,7 @@ export function PersonCard({ p, open, onToggle, onAct }: { p: Person; open: bool
       {open && (
         <div className="space-y-3 border-t border-line px-4 pb-4 pt-3">
           <PersonDetails p={p} />
-          <PersonActions p={p} onAct={onAct} />
+          <PersonActions p={p} onAct={onAct} extra={extra} />
         </div>
       )}
     </Card>

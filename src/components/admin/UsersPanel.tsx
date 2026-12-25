@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { ChevronDown, Copy, KeyRound, MessageSquare, Power, Search, ShieldCheck, Trash2, Users as UsersIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BillingStats, CoachBillingLine, type BillingOverview } from "@/components/admin/BillingAdmin";
+import { ExemptBadges, ExemptionsButton, type ActiveExemption } from "@/components/admin/Exemptions";
 import type { CoachRow, Roster } from "@/components/admin/AddUserModal";
 import { GymActionModal, GymPlanEditor, type GymAction, type GymRow } from "@/components/admin/GymsPanel";
 import { ACTION_LABEL, ActionModal, PersonActions, PersonCard, PersonDetails, WaitlistRow, type Action, type Overview, type Person } from "@/components/admin/SignupsPanel";
@@ -42,9 +43,12 @@ export function UsersPanel({ roster, billing, billingReload, version, meId, onCh
   const [act, setAct] = useState<{ person: Person; action: Action } | null>(null);
   const [gymAct, setGymAct] = useState<{ gym: GymRow; action: GymAction } | null>(null);
   const [flash, setFlash] = useState<{ tone: "success" | "warn"; text: string } | null>(null);
+  const [exempt, setExempt] = useState<ActiveExemption[]>([]);
+  const exemptOf = (kind: "user" | "gym", id: string) => exempt.filter((x) => x.subjectKind === kind && x.subjectId === id);
 
   const load = useCallback(async () => {
-    const [o, g] = await Promise.all([api<Overview>("/api/admin/signups"), api<{ gyms: GymRow[] }>("/api/admin/gyms")]);
+    const [o, g, x] = await Promise.all([api<Overview>("/api/admin/signups"), api<{ gyms: GymRow[] }>("/api/admin/gyms"), api<{ active: ActiveExemption[] }>("/api/admin/exemptions")]);
+    if (x.ok && x.data) setExempt(x.data.active);
     if (o.ok && o.data) {
       setData(o.data);
       setError(null);
@@ -56,8 +60,9 @@ export function UsersPanel({ roster, billing, billingReload, version, meId, onCh
     let alive = true;
     void (async () => {
       await Promise.resolve();
-      const [o, g] = await Promise.all([api<Overview>("/api/admin/signups"), api<{ gyms: GymRow[] }>("/api/admin/gyms")]);
+      const [o, g, x] = await Promise.all([api<Overview>("/api/admin/signups"), api<{ gyms: GymRow[] }>("/api/admin/gyms"), api<{ active: ActiveExemption[] }>("/api/admin/exemptions")]);
       if (!alive) return;
+      if (x.ok && x.data) setExempt(x.data.active);
       if (o.ok && o.data) {
         setData(o.data);
         setError(null);
@@ -138,6 +143,13 @@ export function UsersPanel({ roster, billing, billingReload, version, meId, onCh
     billingReload();
   };
 
+  /** After a change in "Payment exemptions": refresh the badges, the list (free-month dates) and the billing lines. */
+  const exemptChanged = (text: string) => {
+    setFlash({ tone: "success", text });
+    void load();
+    billingReload();
+  };
+
   const coachAct = (c: CoachRow, person: Person | undefined, action: Action) => setAct({ person: person ?? personFromCoach(c), action });
 
   return (
@@ -207,6 +219,8 @@ export function UsersPanel({ roster, billing, billingReload, version, meId, onCh
               me={c.id === meId}
               line={billing?.coaches.find((l) => l.coachId === c.id)}
               onBillingChanged={billingReload}
+              exempt={exemptOf("user", c.id)}
+              onExemptChanged={exemptChanged}
               onMessage={() => onMessage(c)}
               onReset={() => onReset(c)}
               onAct={(action) => coachAct(c, person, action)}
@@ -218,10 +232,18 @@ export function UsersPanel({ roster, billing, billingReload, version, meId, onCh
             />
           ))}
           {gymEntries.map(({ g, person, kids, autoOpen }) => (
-            <GymCard key={g.id} g={g} person={person} kids={kids} autoOpen={autoOpen} onAct={(action) => setGymAct({ gym: g, action })} onPlanSaved={(text) => { setFlash({ tone: "success", text }); void load(); }} />
+            <GymCard key={g.id} g={g} person={person} kids={kids} autoOpen={autoOpen} exempt={exemptOf("gym", g.id)} onExemptChanged={exemptChanged} onAct={(action) => setGymAct({ gym: g, action })} onPlanSaved={(text) => { setFlash({ tone: "success", text }); void load(); }} />
           ))}
           {soloEntries.map((p) => (
-            <PersonCard key={p.id} p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} onAct={(action) => setAct({ person: p, action })} />
+            <PersonCard
+              key={p.id}
+              p={p}
+              open={open === p.id}
+              onToggle={() => setOpen(open === p.id ? null : p.id)}
+              onAct={(action) => setAct({ person: p, action })}
+              badges={<ExemptBadges list={exemptOf("user", p.id)} />}
+              extra={<ExemptionsButton kind="user" id={p.id} name={p.name} onChanged={exemptChanged} />}
+            />
           ))}
           {clientEntries.map((p) => (
             <PersonCard key={p.id} p={p} open={open === p.id} onToggle={() => setOpen(open === p.id ? null : p.id)} onAct={(action) => setAct({ person: p, action })} />
@@ -293,7 +315,7 @@ function ClientsDropdown({ kids, count, autoOpen, label }: { kids: Person[]; cou
   );
 }
 
-function CoachCard({ c, person, kids, autoOpen, me, line, onBillingChanged, onMessage, onReset, onAct, onReactivate }: {
+function CoachCard({ c, person, kids, autoOpen, me, line, onBillingChanged, exempt, onExemptChanged, onMessage, onReset, onAct, onReactivate }: {
   c: CoachRow;
   person: Person | undefined;
   kids: Person[];
@@ -301,6 +323,8 @@ function CoachCard({ c, person, kids, autoOpen, me, line, onBillingChanged, onMe
   me: boolean;
   line: BillingOverview["coaches"][number] | undefined;
   onBillingChanged: () => void;
+  exempt: ActiveExemption[];
+  onExemptChanged: (text: string) => void;
   onMessage: () => void;
   onReset: () => void;
   onAct: (a: Action) => void;
@@ -321,6 +345,7 @@ function CoachCard({ c, person, kids, autoOpen, me, line, onBillingChanged, onMe
               {archived && <Badge className="border-danger/30 bg-danger/15 text-danger">Deactivated</Badge>}
               {c.active && c.mustChangePassword && <Badge className="border-pr/30 bg-pr/15 text-pr">Awaiting first login</Badge>}
               {person && !person.verified && <Badge className="border-pr/30 bg-pr/15 text-pr">Email not verified</Badge>}
+              <ExemptBadges list={exempt} />
             </div>
             <div className="truncate text-sm text-muted">{c.email}</div>
             <div className="mt-0.5 text-xs text-muted">Joined {format(parseISO(c.createdAt), "d MMM yyyy")}</div>
@@ -357,6 +382,7 @@ function CoachCard({ c, person, kids, autoOpen, me, line, onBillingChanged, onMe
                     <Button size="sm" variant="secondary" onClick={onReset}>
                       <KeyRound size={14} /> Set temporary password
                     </Button>
+                    <ExemptionsButton kind="user" id={c.id} name={c.name} onChanged={onExemptChanged} />
                   </>
                 }
               />
@@ -368,6 +394,7 @@ function CoachCard({ c, person, kids, autoOpen, me, line, onBillingChanged, onMe
                 <Button size="sm" variant="secondary" onClick={onReset}>
                   <KeyRound size={14} /> Set temporary password
                 </Button>
+                <ExemptionsButton kind="user" id={c.id} name={c.name} onChanged={onExemptChanged} />
                 <Button size="sm" variant="secondary" onClick={() => onAct("disable")} disabled={!c.active}>
                   <Power size={14} /> Disable
                 </Button>
@@ -393,7 +420,7 @@ function CoachCard({ c, person, kids, autoOpen, me, line, onBillingChanged, onMe
   );
 }
 
-function GymCard({ g, person, kids, autoOpen, onAct, onPlanSaved }: { g: GymRow; person: Person | undefined; kids: Person[]; autoOpen: boolean; onAct: (a: GymAction) => void; onPlanSaved: (text: string) => void }) {
+function GymCard({ g, person, kids, autoOpen, exempt, onExemptChanged, onAct, onPlanSaved }: { g: GymRow; person: Person | undefined; kids: Person[]; autoOpen: boolean; exempt: ActiveExemption[]; onExemptChanged: (text: string) => void; onAct: (a: GymAction) => void; onPlanSaved: (text: string) => void }) {
   return (
     <Card className="p-0" data-user-kind="gym">
       <div className="space-y-3 p-4">
@@ -402,7 +429,8 @@ function GymCard({ g, person, kids, autoOpen, onAct, onPlanSaved }: { g: GymRow;
           <Badge>Gym</Badge>
           {g.status === "DISABLED" && <Badge className="border-danger/30 bg-danger/15 text-danger">Switched off</Badge>}
           {g.pending > 0 && <Badge className="border-pr/30 bg-pr/15 text-pr">{g.pending} waiting</Badge>}
-          {!g.trialEndsAt && <Badge className="border-success/30 bg-success/15 text-success">Exempt from payment</Badge>}
+          {!g.trialEndsAt && !exempt.some((x) => x.item === "plan") && g.plan.status === "FREE" && <Badge className="border-success/30 bg-success/15 text-success">Exempt from payment</Badge>}
+          <ExemptBadges list={exempt} />
           {person?.mustChangePassword && <Badge className="border-pr/30 bg-pr/15 text-pr">Awaiting first login</Badge>}
         </div>
         <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
@@ -444,6 +472,7 @@ function GymCard({ g, person, kids, autoOpen, onAct, onPlanSaved }: { g: GymRow;
               <Power size={14} /> Switch off
             </Button>
           )}
+          <ExemptionsButton kind="gym" id={g.id} name={g.name} onChanged={onExemptChanged} />
           <Button size="sm" variant="danger" onClick={() => onAct("delete")}>
             <Trash2 size={14} /> Delete…
           </Button>

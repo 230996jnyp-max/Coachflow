@@ -72,6 +72,8 @@ export async function releaseStripe(row: UserRow): Promise<void> {
   for (const a of ai) targets.push({ sub: a.stripeSubscriptionId, customer: a.stripeCustomerId });
   for (const v of voice) targets.push({ sub: v.stripeSubscriptionId, customer: v.stripeCustomerId });
   const dropPlans = async () => {
+    const { dropExemptions } = await import("./exemptions");
+    await dropExemptions({ users: [row.id], gyms: gyms.map((x) => x.id) });
     await d.delete(aiPlans).where(eq(aiPlans.userId, row.id));
     await d.delete(voicePlans).where(inArray(voicePlans.ownerKey, voiceKeys));
   };

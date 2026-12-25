@@ -6,6 +6,7 @@ import { isMinorRow } from "./accounts";
 import { isSoloUser } from "./aiTrainer";
 import { stripe, taxOn } from "./billing";
 import { db } from "./db";
+import { exemptNow } from "./exemptionCheck";
 import { badRequest, forbidden, HttpError } from "./http";
 import { aiPlans, aiTrainerProfiles, type AiPlanRow, type UserRow } from "./schema";
 
@@ -92,10 +93,12 @@ export async function aiPlanView(me: UserRow): Promise<AiPlanView> {
   const end = freeEnd(row);
   const free = !!end && end.getTime() > Date.now();
   const paid = paidNow(row);
+  // The platform owner can exempt someone from paying for the AI trainer (Admin > Users); the assistant comes with it.
+  const exempt = enforced && (await exemptNow("user", me.id, "ai_trainer"));
   const via = (feature: AiFeature): "paid" | "free" | "open" | "none" => {
     if (!enforced) return "open";
     if (paid && planGives(row?.plan, feature)) return "paid";
-    if (free) return "free"; // the assistant comes with the AI trainer, so free trainer access includes it
+    if (free || exempt) return "free"; // the assistant comes with the AI trainer, so free trainer access includes it
     return "none";
   };
   const trainerVia = via("trainer");

@@ -42,6 +42,7 @@ const fieldsOf = (gym: Pick<GymRow, "trialEndsAt">, row: GymBillingRow | null) =
   status: row?.status ?? "TRIALING",
   periodEnd: row?.periodEnd ?? null,
   pastDueSince: row?.pastDueSince ?? null,
+  exempt: !!row?.exempt,
 });
 export const stateOf = (gym: Pick<GymRow, "trialEndsAt">, row: GymBillingRow | null, now = new Date()): GymPlanState => gymPlanState(fieldsOf(gym, row), now);
 
